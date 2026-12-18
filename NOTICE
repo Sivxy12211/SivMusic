@@ -1,0 +1,67 @@
+SivMusic
+========
+
+SivMusic is a modified fork of Limusic.
+
+Upstream project:
+    Limusic
+    https://github.com/SimoHypers/limusic
+    Copyright (C) SimoHypers and the Limusic contributors
+    Version 1.6.0-rc.4 (commit 12e5776), cloned 2026-12-17
+    Licensed under the GNU General Public License v3.0 or later (GPL-3.0-or-later)
+
+SivMusic:
+    Modified in 2026 by the SivMusic fork maintainers.
+    Distributed under the GNU General Public License v3.0 or later (GPL-3.0-or-later),
+    the same licence as Limusic. The full licence text is in LICENSE.
+
+    This program is free software: you can redistribute it and/or modify it under the
+    terms of the GNU General Public License as published by the Free Software Foundation,
+    either version 3 of the License, or (at your option) any later version. It is
+    distributed WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for details.
+
+
+Modifications made in this fork
+-------------------------------
+
+Branding and identity
+  - Renamed the application from Limusic to SivMusic throughout the source, UI strings,
+    the 26 locale catalogues, packaging metadata, desktop entry, binaries and docs.
+  - Changed the Tauri product name to "sivmusic", identifier com.limusic.desktop ->
+    com.sivmusic.desktop, window title, deep-link scheme limusic:// -> sivmusic://,
+    environment variable prefix LIMUSIC_ -> SIVMUSIC_, Cargo crate sivmusic-app and
+    sync server binary sivmusic-sync.
+  - Replaced the logo with a new SivMusic mark (scripts/generate_brand_assets.py):
+    a new favicon SVG, all Windows/macOS/Linux bundle icons, and social preview
+    images. Rewrote LogoMark.svelte, SivMusicLoader.svelte and the logo drawing in
+    recapcard.ts to use the new mark.
+  - Changed the recap and stats colour palette from lime/ink/red/cream to
+    teal/ink/violet/pale (Recap.svelte, RecapPopup.svelte, routes/stats/+page.svelte,
+    recapcard.ts).
+
+Fork-owned defaults (placeholders, not hosted by this fork)
+  - Default service hosts changed to sivmusic.app placeholders: lyrics.sivmusic.app
+    (src-tauri/src/lyrics.rs), wss://sync.sivmusic.app/ws
+    (src-tauri/src/listentogether/mod.rs), https://sivmusic.app/listen/ invite links
+    (ui/src/lib/invite.ts), contact@sivmusic.app.
+  - Repository/update URLs changed to github.com/SivMusic/sivmusic (updater endpoint,
+    release checks, Discord asset URLs, issue links, User-Agent strings).
+  - See FORK-NOTES.md for the full list of external resources that must be supplied
+    before publishing builds.
+
+Documentation and tooling
+  - Rewrote README.md as the fork README and adapted CONTRIBUTING.md.
+  - Added NOTICE (this file), FORK-NOTES.md, scripts/rebrand-sivmusic.mjs and
+    scripts/generate_brand_assets.py.
+
+Unchanged
+  - All application features, architecture, Rust crates (innertube, player, karaoke,
+    listen-protocol, sync-server) and UI behaviour are those of Limusic.
+  - LICENSE is unmodified GPL-3.0. THIRD-PARTY-NOTICES.md retains its upstream notices.
+
+Upstream services
+  - This fork does not operate Limusic's hosted services (the upstream lyrics service,
+    sync server, website, Discord, Weblate, Android app, release downloads or funding
+    pages). References to those upstream services remain the property of their owners;
+    see FORK-NOTES.md.
