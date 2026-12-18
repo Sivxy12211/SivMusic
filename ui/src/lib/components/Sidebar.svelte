@@ -180,7 +180,7 @@
 		<span
 			class="pointer-events-none flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
 		>
-			<LogoMark class="size-5" />
+			<LogoMark class="size-6" />
 		</span>
 		<span
 			data-brand
@@ -334,12 +334,12 @@
 									<div
 										class="flex h-full w-full items-center justify-center {pl.id === ON_REPEAT_ID
 											? 'bg-primary/10 text-primary'
-											: 'text-muted-foreground/20'}"
+											: ''}"
 									>
 										{#if pl.id === ON_REPEAT_ID}
 											<HugeiconsIcon icon={ListRestartIcon} class="h-5 w-5" />
 										{:else}
-											<LogoMark class="size-3/4" />
+											<LogoMark class="size-3/4" dim />
 										{/if}
 									</div>
 								{/if}

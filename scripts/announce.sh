@@ -12,7 +12,7 @@
 # anyone else's machine.
 set -euo pipefail
 
-REPO="SivMusic/sivmusic"
+REPO="Sivxy12211/SivMusic"
 TITLE="SivMusic"
 RELEASE_ROLE="1571649724526633040" # Desktop Pings
 BETA_ROLE="1571660378113446048"    # Desktop Beta Pings

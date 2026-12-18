@@ -469,11 +469,11 @@
 
 {#snippet cover(item: api.SivMusicQueueItem, size: string, radius = 'rounded-lg')}
 	{@const src = coverOf(item.video_id)}
-	<span class="flex shrink-0 items-center justify-center overflow-hidden bg-muted text-muted-foreground/20 {radius}" style="width:{size};height:{size}">
+	<span class="flex shrink-0 items-center justify-center overflow-hidden bg-muted {radius}" style="width:{size};height:{size}">
 		{#if src && !noCover[item.video_id]}
 			<img {src} alt="" class="size-full object-cover" draggable="false" loading="lazy" onerror={() => (noCover[item.video_id] = true)} />
 		{:else}
-			<LogoMark class="size-3/4" />
+			<LogoMark class="size-3/4" dim />
 		{/if}
 	</span>
 {/snippet}

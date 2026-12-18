@@ -59,13 +59,13 @@ const APP_ID: &str = "1525891596804161727";
 const SONG_URL: &str = "https://music.youtube.com/watch?v=";
 const ARTIST_URL: &str = "https://music.youtube.com/channel/";
 const ALBUM_URL: &str = "https://music.youtube.com/browse/";
-const REPO_URL: &str = "https://github.com/SivMusic/sivmusic";
+const REPO_URL: &str = "https://github.com/Sivxy12211/SivMusic";
 /// The small "provider badge" Discord draws in the corner of the artwork, the way Spotify's and
 /// Apple Music's cards do (issue #226). Served straight from the repo so there is no asset to
 /// register in the Discord developer portal and nothing to keep in sync at release time; if this
 /// path ever moves, the badge silently stops rendering and nothing else breaks.
 const BADGE_URL: &str =
-    "https://raw.githubusercontent.com/SivMusic/sivmusic/master/src-tauri/icons/128x128.png";
+    "https://raw.githubusercontent.com/Sivxy12211/SivMusic/main/src-tauri/icons/128x128.png";
 
 /// Reconnect backoff while enabled but unconnected (Discord not running, or it quit). Starts short
 /// — Discord may simply be slower to start than we are — and eases off so a permanently-absent

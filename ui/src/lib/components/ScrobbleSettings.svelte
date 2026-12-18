@@ -891,7 +891,7 @@
 						{#if track.thumbnail}
 							<img src={thumb(track.thumbnail, 96)} alt="" class="size-full object-cover" draggable="false" />
 						{:else}
-							<LogoMark class="size-3/4 text-muted-foreground/20" />
+							<LogoMark class="size-3/4" dim />
 						{/if}
 					</div>
 					<div class="min-w-0 flex-1">

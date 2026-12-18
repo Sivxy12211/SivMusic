@@ -157,8 +157,8 @@
 					loading="lazy"
 				/>
 			{:else}
-				<div class="flex h-full w-full items-center justify-center text-muted-foreground/20">
-					<LogoMark class="size-3/4" />
+				<div class="flex h-full w-full items-center justify-center">>
+					<LogoMark class="size-3/4" dim />
 				</div>
 			{/if}
 		</div>

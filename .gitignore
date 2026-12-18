@@ -35,3 +35,9 @@ scripts/triage.py
 # Upstream marketing site (not part of the SivMusic app)
 /website/
 /dev-run.log
+
+# Windows setup wizard crate build output + distribution artifacts
+/tools/setup/target/
+/dist/
+/tools/setup/assets/MicrosoftEdgeWebview2Setup.exe
+/build-release.log

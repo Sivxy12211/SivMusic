@@ -1,0 +1,34 @@
+[package]
+name = "sivmusic-setup"
+version = "1.0.0"
+edition = "2024"
+description = "SivMusic Setup - per-user Windows installer wizard"
+license = "GPL-3.0-or-later"
+
+# Standalone installer wizard (tao + wry) with its own target directory.
+# Build via tools/build-setup.ps1, which builds the app payloads first and
+# the companion uninstaller before this crate embeds everything.
+
+[workspace]
+
+[lib]
+name = "sivmusic_setup"
+path = "src/lib.rs"
+
+[[bin]]
+name = "sivmusic-setup"
+path = "src/bin/sivmusic-setup.rs"
+
+[[bin]]
+name = "sivmusic-uninstall"
+path = "src/bin/sivmusic-uninstall.rs"
+
+[dependencies]
+serde_json = "1.0.157"
+tao = "0.38.0"
+wry = "0.58.2"
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1

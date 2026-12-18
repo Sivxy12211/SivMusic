@@ -200,9 +200,9 @@
 			{:else}
 				<div
 					data-player-art
-					class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground/20"
+					class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-muted"
 				>
-					<LogoMark class="size-3/4" />
+					<LogoMark class="size-3/4" dim />
 				</div>
 			{/if}
 		{/key}

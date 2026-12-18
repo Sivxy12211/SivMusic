@@ -377,9 +377,9 @@
 		/>
 	{:else}
 		<div
-			class="flex aspect-square w-full items-center justify-center rounded-2xl bg-muted text-muted-foreground/20"
+			class="flex aspect-square w-full items-center justify-center rounded-2xl bg-muted"
 		>
-			<LogoMark class="size-3/4" />
+			<LogoMark class="size-3/4" dim />
 		</div>
 	{/if}
 {/snippet}

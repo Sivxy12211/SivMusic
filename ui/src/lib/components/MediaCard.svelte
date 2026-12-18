@@ -108,7 +108,7 @@
 				{:else}
 					<!-- The logo sits under the cover: it shows while the cover loads, and stays when
 					     there is none. ponytail: a cover with transparency shows it through. -->
-					<LogoMark class="absolute inset-0 m-auto size-3/4 text-muted-foreground/20" />
+					<LogoMark class="absolute inset-0 m-auto size-3/4" dim />
 					{#if item.thumbnail && attempt < 2}
 						<!-- No hover zoom (#341). On Chromium (WebView2) a transform transition is a
 						     composited animation, and each one starting or ending re-layerizes the whole

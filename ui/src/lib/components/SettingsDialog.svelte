@@ -253,7 +253,7 @@
 				version,
 				system
 			});
-			await api.openExternal(`https://github.com/SivMusic/sivmusic/issues/new?${q}`);
+			await api.openExternal(`https://github.com/Sivxy12211/SivMusic/issues/new?${q}`);
 		} catch (e) {
 			diagError = String(e);
 		}

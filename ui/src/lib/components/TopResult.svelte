@@ -88,7 +88,7 @@
 			title={item.subtitle ? `${item.title} • ${item.subtitle}` : item.title}
 		>
 			<div
-				class="flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden bg-muted text-muted-foreground/20 shadow-xl {round
+				class="flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden bg-muted shadow-xl {round
 					? 'rounded-full'
 					: 'rounded-xl'}"
 			>
@@ -101,7 +101,7 @@
 						onerror={() => (attempt = attempt === 0 && sized !== item.thumbnail ? 1 : 2)}
 					/>
 				{:else}
-					<LogoMark class="size-3/4" />
+					<LogoMark class="size-3/4" dim />
 				{/if}
 			</div>
 			<div class="min-w-0">

@@ -953,7 +953,7 @@ impl LrclibTrack {
 
 /// LRCLIB asks integrations to identify themselves via User-Agent.
 pub(crate) const LRCLIB_UA: &str =
-    concat!("SivMusic v", env!("CARGO_PKG_VERSION"), " (https://github.com/SivMusic/sivmusic)");
+    concat!("SivMusic v", env!("CARGO_PKG_VERSION"), " (https://github.com/Sivxy12211/SivMusic)");
 
 /// A GET to LRCLIB, carrying the two things this API wants from us: who we are, and a bound on how
 /// long we will wait. Both used to be baked into a client of our own.
@@ -1123,7 +1123,7 @@ const LRCRED_ROOT: &str = "https://lrc.red";
 const LRCRED_UA: &str = concat!(
     "SivMusic v",
     env!("CARGO_PKG_VERSION"),
-    " (https://github.com/SivMusic/sivmusic; contact@sivmusic.app)"
+    " (https://github.com/Sivxy12211/SivMusic; contact@sivmusic.app)"
 );
 
 fn lrcred(url: String) -> reqwest::RequestBuilder {

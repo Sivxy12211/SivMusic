@@ -217,12 +217,12 @@
 							/>
 						{:else}
 							<div
-								class="flex h-10 w-10 shrink-0 items-center justify-center bg-muted text-muted-foreground/20 {item.kind ===
+								class="flex h-10 w-10 shrink-0 items-center justify-center bg-muted {item.kind ===
 								'artist'
 									? 'rounded-full'
 									: 'rounded-md'}"
 							>
-								<LogoMark class="size-3/4" />
+								<LogoMark class="size-3/4" dim />
 							</div>
 						{/if}
 						<div class="min-w-0 flex-1">

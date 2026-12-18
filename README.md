@@ -44,10 +44,31 @@ No Electron, no bundled browser, no ads in the audio, no telemetry.</p>
 
 ## Why you shouldn't (yet)
 
-- **No prebuilt downloads yet.** There are no signed installers attached to Releases right now. Until there are, you need a working Rust + Node + libmpv toolchain to build from source.
+- **Installers are not code-signed yet.** Windows builds work and bundle every runtime they need, but SmartScreen may warn on first launch until code signing is set up, and auto-updates are not wired to release assets yet.
 - **Self-hosted extras are optional, not automatic.** Listen Together needs a relay you run or configure; lyrics, karaoke model downloads and your own Last.fm API keys need the setup described below.
 - **Desktop only.** Windows, Linux and macOS are supported; there is no official SivMusic mobile app.
 - **Young project.** Expect rough edges around third-party services that change without notice, and occasional platform-specific packaging quirks.
+
+## Install (Windows)
+
+Prebuilt installers are attached to the [v1.0.0 release](https://github.com/Sivxy12211/SivMusic/releases/tag/v1.0.0):
+
+| File | What it does |
+| --- | --- |
+| `SivMusic-Setup-1.0.0.exe` | **Recommended.** SivMusic setup wizard. Installs the app (`SivMusic.exe`), `libmpv-2.dll`, the VC++ runtime DLLs and license files to `%LOCALAPPDATA%\Programs\SivMusic`, adds Start Menu and Desktop shortcuts plus an Add/Remove Programs entry, and installs WebView2 first if it is missing. Supports `--install-silent`. |
+| `sivmusic_1.0.0_x64-setup.exe` | Standard NSIS installer, per-user (`%LOCALAPPDATA%\sivmusic`). Silent: `sivmusic_1.0.0_x64-setup.exe /S`. |
+| `sivmusic_1.0.0_x64_en-US.msi` | MSI package, per-machine (`Program Files`). Requires administrator rights. Silent: `msiexec /i sivmusic_1.0.0_x64_en-US.msi /qn`. |
+
+Every asset has a matching `.sha256` file. Verify in PowerShell before running:
+
+```powershell
+(Get-FileHash .\SivMusic-Setup-1.0.0.exe -Algorithm SHA256).Hash.ToLower()
+Get-Content .\SivMusic-Setup-1.0.0.exe.sha256
+```
+
+Uninstall from **Settings → Apps** (listed as `SivMusic`), or run the bundled `sivmusic-uninstall.exe`. NSIS uninstalls with `uninstall.exe /S`; MSI removes with `msiexec /x sivmusic_1.0.0_x64_en-US.msi /qn`.
+
+The installers are not code-signed yet, so SmartScreen may ask for confirmation on first launch.
 
 ## Build from source
 
@@ -99,8 +120,8 @@ cd .. && cargo check --workspace
 
 Where SivMusic is and where it's going — stated plainly:
 
-- **Done** — InnerTube playback through libmpv, Svelte 5 desktop UI, library and multi-account support, local files, synced lyrics from nine sources, karaoke, Listen Together + relay crate, service imports, Wrapped, themes, 26 languages, 42 UI self-checks.
-- **Next** — signed Windows / Linux / macOS release builds, broader real-world playback testing, smoother first-run setup for optional services, more theme and accessibility polish.
+- **Done** — InnerTube playback through libmpv, Svelte 5 desktop UI, library and multi-account support, local files, synced lyrics from nine sources, karaoke, Listen Together + relay crate, service imports, Wrapped, themes, 26 languages, 42 UI self-checks, the gradient S brand identity, and v1.0.0 Windows packaging (custom setup wizard, NSIS and MSI installers with bundled libmpv + VC++ runtime).
+- **Next** — code signing and a signed auto-update channel for Windows / Linux / macOS release builds, broader real-world playback testing, smoother first-run setup for optional services, more theme and accessibility polish.
 - **Not planned** — a bundled browser engine, telemetry, hosted accounts, or an official mobile app.
 
 *(Not a promise calendar — a direction. Ideas and requests go in [Issues](../../issues).)*

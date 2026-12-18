@@ -91,12 +91,12 @@
 						<div
 							class="flex h-full w-full items-center justify-center {onRepeat
 								? 'bg-primary/10 text-primary'
-								: 'text-muted-foreground/20'}"
+								: ''}"
 						>
 							{#if onRepeat}
 								<HugeiconsIcon icon={ListRestartIcon} class="h-4 w-4" />
 							{:else}
-								<LogoMark class="size-3/4" />
+								<LogoMark class="size-3/4" dim />
 							{/if}
 						</div>
 					{/if}

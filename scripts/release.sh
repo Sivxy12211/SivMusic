@@ -27,7 +27,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-REPO="SivMusic/sivmusic"
+REPO="Sivxy12211/SivMusic"
 KEY="${TAURI_SIGNING_PRIVATE_KEY_FILE:-$HOME/.tauri/sivmusic.key}"
 NOTES="${1:-See the commit history for changes.}"
 

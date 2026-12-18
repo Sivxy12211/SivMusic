@@ -342,9 +342,9 @@
 					<!-- An untagged file has no artwork of its own. The logo keeps the row aligned with
 					     its neighbours. -->
 					<div
-						class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground/20"
+						class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-muted"
 					>
-						<LogoMark class="size-3/4" />
+						<LogoMark class="size-3/4" dim />
 					</div>
 				{/if}
 			{/if}

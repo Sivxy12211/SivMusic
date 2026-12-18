@@ -152,10 +152,10 @@
 				/>
 			{:else}
 				<div
-					class="pointer-events-none absolute inset-y-0 left-0 flex w-[88px] items-center justify-center bg-muted text-muted-foreground/20"
+					class="pointer-events-none absolute inset-y-0 left-0 flex w-[88px] items-center justify-center bg-muted"
 					style="mask-image:linear-gradient(to right,#000 0,#000 65%,transparent 100%);-webkit-mask-image:linear-gradient(to right,#000 0,#000 65%,transparent 100%)"
 				>
-					<LogoMark class="size-3/4" />
+					<LogoMark class="size-3/4" dim />
 				</div>
 			{/if}
 		{/key}
@@ -436,9 +436,9 @@
 							/>
 						{:else}
 							<div
-								class="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-muted text-muted-foreground/20"
+								class="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-muted"
 							>
-								<LogoMark class="size-3/4" />
+								<LogoMark class="size-3/4" dim />
 							</div>
 						{/if}
 						<span class="truncate text-xs">{item.title}</span>
