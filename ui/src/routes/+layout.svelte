@@ -30,13 +30,9 @@
 	import { t } from '$lib/i18n.svelte';
 	import { blockForeignDrag, blockStrayDrag, dragScroll } from '$lib/dnd';
 	import { notePress, skipSelectClick, suppressNative } from '$lib/menu';
-	import Sidebar from '$lib/components/Sidebar.svelte';
-	import Titlebar from '$lib/components/Titlebar.svelte';
 	import ResizeBorders from '$lib/components/ResizeBorders.svelte';
-	import PlayerBar from '$lib/components/PlayerBar.svelte';
-	import QueuePanel from '$lib/components/QueuePanel.svelte';
-	import LyricsPanel from '$lib/components/LyricsPanel.svelte';
-	import CommentsPanel from '$lib/components/CommentsPanel.svelte';
+	import CommandDeck from '$lib/components/CommandDeck.svelte';
+	import PlayerRail from '$lib/components/PlayerRail.svelte';
 	import AddToPlaylist from '$lib/components/AddToPlaylist.svelte';
 	import NewPlaylistDialog from '$lib/components/NewPlaylistDialog.svelte';
 	import SettingsDialog from '$lib/components/SettingsDialog.svelte';
@@ -56,6 +52,7 @@
 	import { initOverlayStore } from '$lib/overlay.svelte';
 	import { initOffline } from '$lib/offline.svelte';
 	import NowPlaying from '$lib/components/NowPlaying.svelte';
+	import { refreshRefraction, disposeRefraction } from '$lib/glass/refraction';
 	import TheaterMode from '$lib/components/TheaterMode.svelte';
 	import Recap from '$lib/components/Recap.svelte';
 	import VideoSurface from '$lib/components/VideoSurface.svelte';
@@ -63,7 +60,7 @@
 	import KeyboardShortcuts from '$lib/components/KeyboardShortcuts.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { auth, initApp, np, pageCover, playback, prefs, toast, ui } from '$lib/player.svelte';
-	import { autoBackupStatus, diagnostics, isLocalId, onOpenOverlaySettings } from '$lib/api';
+	import { autoBackupStatus, diagnostics, onOpenOverlaySettings } from '$lib/api';
 	import { syncBackupWebPrefs } from '$lib/automatic-backup';
 	import { watchWebPrefs } from '$lib/webprefs';
 	import { copyText } from '$lib/clipboard';
@@ -137,38 +134,6 @@
 	});
 
 	let { children } = $props();
-	// Queue and lyrics toggle independently and both float over the page rather than docking into
-	// it — two docked columns squeezed the content down to an unusable strip. At lg+ they sit side
-	// by side over the content; narrower, they stack (see QueuePanel / LyricsPanel).
-	// Comments take the lyrics' slot rather than a third column, so the two are exclusive with each
-	// other (opening one closes the other) and everything that offsets for "the lyrics panel" counts
-	// either as that one slot.
-	let queueOpen = $state(false);
-	let lyricsOpen = $state(false);
-	let commentsOpen = $state(false);
-	// Two ways the now-playing view and these panels can divide the same two buttons, picked in
-	// settings (#62). Tabbed (the default): the view carries queue and lyrics itself, so the panels
-	// step aside for it and the bar's buttons switch its tabs. Off: these are the only owner, the
-	// buttons always mean the panels, and the panels float over that view like they float over a
-	// page, so opening it costs you nothing you had open.
-	const tabbed = $derived(np.open && appearance.tabbedPlayer);
-	// Stepping aside hides the panels without closing them, so closing the view brings back
-	// whatever was open before it (#365).
-	const showQueue = $derived(queueOpen && !tabbed);
-	const showLyrics = $derived(lyricsOpen && !tabbed);
-	const showComments = $derived(commentsOpen && !tabbed);
-	// A local file has no YouTube comments, and the bar and the view hide their comments buttons for
-	// it, so nothing could close them: comments count as closed. Docked, the panel goes; tabbed, the
-	// view goes back to the tab that was open before comments. Opened again on a YouTube track as usual.
-	let tabBeforeComments = $state<'queue' | 'lyrics'>('queue');
-	$effect(() => {
-		if (np.tab !== 'comments') tabBeforeComments = np.tab;
-	});
-	$effect(() => {
-		if (!playback.now || !isLocalId(playback.now.videoId)) return;
-		commentsOpen = false;
-		if (np.tab === 'comments') np.tab = tabBeforeComments;
-	});
 
 	// "Adapt colors to artwork": re-run on every track change and on the toggle itself. The 120px
 	// cover is the one the player bar has already loaded, so this costs no extra request. A Matugen
@@ -242,6 +207,7 @@
 			};
 		}
 		// First: it reveals the window (see initWin).
+		refreshRefraction();
 		const teardownWin = initWin();
 		checkForUpdatesQuiet();
 		// Repeat while the app stays open: ✕ hides to tray by default, so this component can stay
@@ -312,6 +278,7 @@
 			teardownWin();
 			teardownZoom();
 			teardownShortcuts();
+			disposeRefraction();
 		};
 	});
 </script>
@@ -347,11 +314,11 @@
 	     of a view that is meant to reach every edge (#139). With a system frame (win.chrome), or on
 	     Windows 11, the compositor rounds for us, so ours would only fight it (#504).
 	     Invisible while theater mode shows mpv's picture: theater is transparent over the hole, and
-	     the titlebar, sidebar or player bar under it would paint over the video. -->
+	     the deck, stage or rail under it would paint over the video. -->
 	<div
 		data-app-shell
 		data-video-hole={video.hole ? '' : undefined}
-		class="relative flex h-screen overflow-hidden text-foreground {video.hole
+		class="relative flex h-screen flex-col overflow-hidden text-foreground {video.hole
 			? ''
 			: 'bg-background'} {windowCorners()} {ui.theaterOpen && video.hole ? 'invisible' : ''}"
 	>
@@ -368,90 +335,165 @@
 			></div>
 		{/if}
 		<ResizeBorders />
-		<!-- Full-height spine: brand, navigation and playlists down the left edge, with the
-		     command bar and the stage sheet stacked in the right column. -->
-		<Sidebar />
-		<div class="flex min-w-0 flex-1 flex-col">
-			<Titlebar />
-			<!-- The well around the stage sheet and the player dock. pt-0: the transparent command
-			     bar above already provides the top breathing room. -->
-			<div class="flex min-h-0 flex-1 flex-col gap-2 p-2 pt-0">
-				<!-- Stage sheet: the page, the now-playing view and the side panels all live inside
-				     this rounded, clipped sheet. While mpv's picture is up it steps aside entirely
-				     (borderless, transparent) so the video hole shows through it. -->
-				<div
-					data-app-stage
-					class="relative flex min-h-0 flex-1 overflow-hidden rounded-2xl border {video.hole
-						? 'border-transparent bg-transparent'
-						: 'border-border/60 bg-background'}"
+		<!-- Top command deck: brand, navigation, integrations and window controls in one row. -->
+		<CommandDeck />
+		<!-- Body row under the deck: stage sheet + Now Playing rail share one 8 px well. -->
+		<div class="relative flex min-h-0 min-w-0 flex-1 gap-2 p-2 pt-0">
+			<!-- Stage sheet: the page lives inside this rounded, clipped sheet. While mpv's picture
+			     is up it steps aside entirely (borderless, transparent) so the video hole shows through. -->
+			<div
+				data-app-stage
+				class="relative flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl border {video.hole
+					? 'border-transparent bg-transparent'
+					: 'border-border/60 bg-background'}"
+			>
+				<!-- dragScroll: dragging a card up to home's Shortcuts grid has to be possible from
+				     anywhere in the feed, so aiming at the top edge scrolls this container while
+				     the drag is in flight. -->
+				<main
+					data-app-main
+					class="min-w-0 flex-1 overflow-y-auto {video.hole ? 'invisible' : ''}"
+					bind:this={scroller}
+					{@attach dragScroll}
 				>
-					<!-- dragScroll: dragging a card up to home's Shortcuts grid has to be possible from
-					     anywhere in the feed, so aiming at the top edge scrolls this container while
-					     the drag is in flight. -->
-					<main
-						data-app-main
-						class="min-w-0 flex-1 overflow-y-auto {video.hole ? 'invisible' : ''}"
-						bind:this={scroller}
-						{@attach dragScroll}
-					>
-						<!-- Remount the current page on sign-in/out so it refetches with the new account, and on
-						     a refresh (titlebar button / F5), which drops the browse cache first. -->
-						{#key `${auth.epoch}:${ui.epoch}`}
-							{@render children()}
-						{/key}
-					</main>
-					<!-- Always mounted, unlike the player view below it: it owns the one <video> element, which
-					     has to keep playing while the view is closed. It renders nothing but a zero-sized
-					     parking container until the view borrows the picture. Not on Linux, where mpv draws the
-					     picture itself (prefs.nativeVideo). -->
-					{#if !prefs.nativeVideo}<VideoSurface />{/if}
-					{#if np.open && playback.now}<NowPlaying
-							queueOpen={showQueue}
-							lyricsOpen={showLyrics || showComments}
-							onLyrics={() => ((lyricsOpen = true), (commentsOpen = false))}
-						/>{/if}
-					<!-- Lyrics before queue: side by side over the page, lyrics on the left, queue on the right. -->
-					{#if showLyrics}<LyricsPanel onClose={() => (lyricsOpen = false)} queueOpen={showQueue} />{/if}
-					{#if showComments}<CommentsPanel
-							onClose={() => (commentsOpen = false)}
-							queueOpen={showQueue}
-						/>{/if}
-					{#if showQueue}<QueuePanel onClose={() => (queueOpen = false)} />{/if}
+					<!-- Remount the current page on sign-in/out so it refetches with the new account, and on
+					     a refresh (deck button / F5), which drops the browse cache first. -->
+					{#key `${auth.epoch}:${ui.epoch}`}
+						{@render children()}
+					{/key}
+				</main>
+				<!-- Always mounted, unlike the player view: it owns the one <video> element, which
+				     has to keep playing while the view is closed. Not on Linux, where mpv draws the
+				     picture itself (prefs.nativeVideo). -->
+				{#if !prefs.nativeVideo}<VideoSurface />{/if}
+
+				<!-- Status banners, bottom-right inside the stage above the 32 px page gutter so they
+				     never collide with the bottom-left back-to-top/dock slot or the rail. z-[100] keeps
+				     recovery above theater mode, as before. pointer-events-auto on each card only:
+				     an open dialog sets pointer-events:none on body. -->
+				<div
+					class="pointer-events-none absolute bottom-8 right-6 z-[100] flex max-w-[min(34rem,calc(100%-3rem))] flex-col items-end gap-2"
+				>
+					{#if ui.webRecovery}
+						<div
+							transition:fly={{ y: 16, duration: 220, easing: cubicOut }}
+							class="pointer-events-auto max-w-full"
+						>
+							<div
+								role="alert"
+								class="relative flex items-center gap-3 rounded-xl lg-glass lg-glass-pop px-4 py-2 text-sm"
+							>
+								<HugeiconsIcon icon={AlertCircleIcon} class="h-4 w-4 shrink-0 text-muted-foreground" />
+								<span class="min-w-0">
+									{ui.webRecovery.reason === 'unresponsive'
+										? t('recovery.unresponsive')
+										: t('recovery.crashed')}
+								</span>
+								<Button
+									size="sm"
+									variant="outline"
+									class="shrink-0"
+									disabled={recoveryCopy === 'busy'}
+									onclick={copyRecoveryDiagnostics}
+								>
+									{recoveryCopy === 'copied'
+										? t('settings.about.diagnostics_copied')
+										: t('settings.about.diagnostics')}
+								</Button>
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									class="-mr-2 shrink-0 text-muted-foreground hover:text-foreground"
+									aria-label={t('common.close')}
+									onclick={() => (ui.webRecovery = null)}
+								>
+									<HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
+								</Button>
+							</div>
+						</div>
+					{/if}
+
+					{#if updateState.available}
+						<div
+							transition:fly={{ y: 16, duration: 220, easing: cubicOut }}
+							class="pointer-events-auto max-w-full"
+						>
+							<div class="relative flex items-center gap-3 rounded-xl lg-glass lg-glass-pop px-4 py-2 text-sm">
+								<span class="min-w-0">{availableMessage(updateState.available)}</span>
+								{#if updateState.canInstall}
+									<Button size="sm" onclick={installUpdate} disabled={updateState.installing}>
+										{updateState.installing ? t('common.loading') : t('settings.about.install_update')}
+									</Button>
+								{:else}
+									<!-- Packaged build (.rpm, AUR): the updater can only rewrite an AppImage, so send them
+									     to the releases page and let their package manager do it. -->
+									<Button size="sm" onclick={openDownloadPage}>{t('settings.about.download_page')}</Button>
+								{/if}
+								{#if !updateState.installing}
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										class="-mr-2 shrink-0 text-muted-foreground hover:text-foreground"
+										aria-label={t('common.close')}
+										onclick={() => (updateState.available = null)}
+									>
+										<HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
+									</Button>
+								{/if}
+							</div>
+						</div>
+					{/if}
+
+					{#if ui.toast}
+						{@const toastItem = ui.toast}
+						<div
+							transition:fly={{ y: 16, duration: 220, easing: cubicOut }}
+							class="pointer-events-auto max-w-full"
+						>
+							<div class="relative flex items-center gap-2 rounded-xl lg-glass lg-glass-pop px-4 py-2 text-sm">
+								<!-- Three branches instead of a ternary on `icon`: HugeiconsIcon freezes `icon` at mount, so a
+								     new toast replacing a visible one would keep the old glyph. -->
+								{#if toastItem.kind === 'success'}
+									<HugeiconsIcon icon={CheckmarkCircle02Icon} class="h-4 w-4 shrink-0 text-primary" />
+								{:else if toastItem.kind === 'error'}
+									<HugeiconsIcon icon={AlertCircleIcon} class="h-4 w-4 shrink-0 text-destructive" />
+								{:else}
+									<HugeiconsIcon icon={InformationCircleIcon} class="h-4 w-4 shrink-0 text-muted-foreground" />
+								{/if}
+								<span class="min-w-0">{toastItem.msg}</span>
+								{#if toastItem.action}
+									{@const action = toastItem.action}
+									<Button
+										size="sm"
+										variant="outline"
+										class="-my-1 ml-1 h-7 shrink-0"
+										onclick={() => {
+											ui.toast = null;
+											action.run();
+										}}
+									>
+										{action.label}
+									</Button>
+								{/if}
+							</div>
+						</div>
+					{/if}
 				</div>
-				{#if playback.now}
-					<!-- Floating dock under the stage sheet, separated by the well's 8px gap. Slides up on
-					     first play; leaves instantly. z-20 on the wrapper, not the bar: the intro's transform
-					     makes this a stacking context, so a z on the footer inside would be trapped under it.
-					     The now-playing view is z-20 inside the sheet and paints earlier in the DOM, which is
-					     what keeps the dock above it as it slides in and out. -->
-					<div class="relative z-20" in:fly={{ y: 64, duration: 250, easing: cubicOut }}>
-						<PlayerBar
-							onToggleQueue={() => (tabbed ? (np.tab = 'queue') : (queueOpen = !queueOpen))}
-							queueOpen={tabbed ? np.tab === 'queue' : queueOpen}
-							onToggleLyrics={() => {
-								if (tabbed) np.tab = 'lyrics';
-								else {
-									lyricsOpen = !lyricsOpen;
-									if (lyricsOpen) commentsOpen = false;
-								}
-							}}
-							lyricsOpen={tabbed ? np.tab === 'lyrics' : lyricsOpen}
-							onToggleComments={() => {
-								if (tabbed) np.tab = 'comments';
-								else {
-									commentsOpen = !commentsOpen;
-									if (commentsOpen) lyricsOpen = false;
-								}
-							}}
-							commentsOpen={tabbed ? np.tab === 'comments' : commentsOpen}
-						/>
-					</div>
-				{/if}
 			</div>
+
+			<!-- Right Now Playing rail; label gives the sibling landmark a name for screen readers. -->
+			<aside aria-label={t('player.now_playing')} class="flex shrink-0">
+				<PlayerRail />
+			</aside>
+
+			<!-- Full Now Playing view: absolutely covers stage + rail inside this row, below the deck. -->
+			{#if np.open && playback.now}
+				<NowPlaying />
+			{/if}
 		</div>
 	</div>
 
-	<!-- Theater mode covers everything, titlebar included, and puts the window in fullscreen for as
+	<!-- Theater mode covers everything, deck included, and puts the window in fullscreen for as
 	     long as it is mounted. Nothing playing means nothing to show, and that guard is also what
 	     closes it (and leaves fullscreen) when the queue runs out. -->
 	{#if ui.theaterOpen && playback.now}<TheaterMode />{/if}
@@ -471,127 +513,4 @@
 	<ImportDialog />
 	<BackupDialog />
 	<KaraokeSetupDialog />
-
-	<!-- The notification banners below run at z-[100]. Dialogs and menus sit at z-50 and portal to
-	     <body>, so a z-50 banner loses the tie on DOM order and hides behind an open modal. A banner
-	     with buttons also needs pointer-events-auto: an open dialog sets `pointer-events: none` on
-	     <body>, so without it the banner shows above the modal but its buttons can't be clicked.
-	     All are centred by a full-width flex row, never left-1/2 + -translate-x-1/2: an odd width
-	     makes that a half-pixel offset and WebKitGTK resamples the layer, so the text goes soft
-	     (the dialog fix in #75). Each has its own height so they can show together: update at
-	     bottom-28, toast at bottom-44, recovery at bottom-60 — all clear of the floating player
-	     dock (about 108px tall from the window's bottom edge). -->
-	<!-- The page was reloaded after its web process crashed or hung (#807). Never silent: it stays
-	     until closed. Above theater mode (z-40) too, since that covers the whole window. -->
-	{#if ui.webRecovery}
-		<div
-			transition:fly={{ y: 16, duration: 220, easing: cubicOut }}
-			class="pointer-events-none fixed inset-x-0 bottom-60 z-[100] flex justify-center px-4"
-		>
-			<div
-				role="alert"
-				class="pointer-events-auto flex items-center gap-3 rounded-lg border bg-card px-4 py-2 text-sm shadow-lg"
-			>
-				<HugeiconsIcon icon={AlertCircleIcon} class="h-4 w-4 shrink-0 text-muted-foreground" />
-				<span class="min-w-0">
-					{ui.webRecovery.reason === 'unresponsive'
-						? t('recovery.unresponsive')
-						: t('recovery.crashed')}
-				</span>
-				<Button
-					size="sm"
-					variant="outline"
-					class="shrink-0"
-					disabled={recoveryCopy === 'busy'}
-					onclick={copyRecoveryDiagnostics}
-				>
-					{recoveryCopy === 'copied'
-						? t('settings.about.diagnostics_copied')
-						: t('settings.about.diagnostics')}
-				</Button>
-				<Button
-					variant="ghost"
-					size="icon-sm"
-					class="-mr-2 shrink-0 text-muted-foreground hover:text-foreground"
-					aria-label={t('common.close')}
-					onclick={() => (ui.webRecovery = null)}
-				>
-					<HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
-				</Button>
-			</div>
-		</div>
-	{/if}
-
-	{#if updateState.available}
-		<div
-			transition:fly={{ y: 16, duration: 220, easing: cubicOut }}
-			class="pointer-events-none fixed inset-x-0 bottom-28 z-[100] flex justify-center px-4"
-		>
-			<div
-				class="pointer-events-auto flex items-center gap-3 rounded-lg border bg-card px-4 py-2 text-sm shadow-lg"
-			>
-				<span>{availableMessage(updateState.available)}</span>
-				{#if updateState.canInstall}
-					<Button size="sm" onclick={installUpdate} disabled={updateState.installing}>
-						{updateState.installing ? t('common.loading') : t('settings.about.install_update')}
-					</Button>
-				{:else}
-					<!-- Packaged build (.rpm, AUR): the updater can only rewrite an AppImage, so send them
-					     to the releases page and let their package manager do it. -->
-					<Button size="sm" onclick={openDownloadPage}>{t('settings.about.download_page')}</Button>
-				{/if}
-				{#if !updateState.installing}
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						class="-mr-2 text-muted-foreground hover:text-foreground"
-						aria-label={t('common.close')}
-						onclick={() => (updateState.available = null)}
-					>
-						<HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
-					</Button>
-				{/if}
-			</div>
-		</div>
-	{/if}
-
-	{#if ui.toast}
-		{@const t = ui.toast}
-		<div
-			transition:fly={{ y: 16, duration: 220, easing: cubicOut }}
-			class="pointer-events-none fixed inset-x-0 bottom-44 z-[100] flex justify-center px-4"
-		>
-			<div
-				class="pointer-events-auto flex items-center gap-2 rounded-lg border bg-card px-4 py-2 text-sm shadow-lg"
-			>
-				<!-- Three branches instead of a ternary on `icon`: HugeiconsIcon freezes `icon` at mount, so a
-				     new toast replacing a visible one would keep the old glyph. -->
-				{#if t.kind === 'success'}
-					<HugeiconsIcon icon={CheckmarkCircle02Icon} class="h-4 w-4 shrink-0 text-primary" />
-				{:else if t.kind === 'error'}
-					<HugeiconsIcon icon={AlertCircleIcon} class="h-4 w-4 shrink-0 text-destructive" />
-				{:else}
-					<HugeiconsIcon
-						icon={InformationCircleIcon}
-						class="h-4 w-4 shrink-0 text-muted-foreground"
-					/>
-				{/if}
-				{t.msg}
-				{#if t.action}
-					{@const action = t.action}
-					<Button
-						size="sm"
-						variant="outline"
-						class="-my-1 ml-1 h-7"
-						onclick={() => {
-							ui.toast = null;
-							action.run();
-						}}
-					>
-						{action.label}
-					</Button>
-				{/if}
-			</div>
-		</div>
-	{/if}
 {/if}

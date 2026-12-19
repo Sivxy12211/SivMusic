@@ -1,0 +1,165 @@
+<style>
+.sv-win{position:relative;display:flex;flex-direction:column;width:100%;height:clamp(250px,32vw,360px);margin-top:.6rem;background:radial-gradient(110% 85% at 84% -12%,rgba(61,214,245,.14),transparent 55%),radial-gradient(95% 85% at 0% 112%,rgba(139,108,246,.18),transparent 58%),#070b12;border:1px solid rgba(255,255,255,.12);border-radius:14px;overflow:hidden;color:#e8eefb;font:10.5px/1.25 'Segoe UI',system-ui,sans-serif;box-shadow:0 16px 40px rgba(0,0,0,.45);font-variant-emoji:text;user-select:none}
+.sv-win *{box-sizing:border-box}
+.sv-row{display:flex;align-items:center;gap:5px}
+.sv-ico{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:6px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);font-size:9.5px;color:#b3bfd3;white-space:nowrap;flex:none}
+.sv-ico.plain{background:none;border-color:transparent;min-width:16px;height:16px;padding:0 3px}
+.sv-ico.on{background:rgba(61,214,245,.16);border-color:rgba(61,214,245,.45);color:#c3f1ff}
+.sv-chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:9px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);color:#aab6cc;white-space:nowrap}
+.sv-chip.on{background:rgba(61,214,245,.15);border-color:rgba(61,214,245,.42);color:#c3f1ff}
+.sv-caps{font-size:7.8px;letter-spacing:.14em;text-transform:uppercase;color:#7c8ba3}
+.sv-txt{color:#8895ab}
+.sv-dim{color:#6f7c93}
+.sv-brand{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:11.5px;letter-spacing:.01em;flex:none}
+.sv-logo{width:15px;height:15px;border-radius:4.5px;background:linear-gradient(135deg,#3dd6f5,#8b6cf6);box-shadow:0 0 10px rgba(61,214,245,.45)}
+.sv-tab{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 8px;border-radius:7px;font-size:9.5px;color:#93a0b6;white-space:nowrap;flex:none}
+.sv-tab.on{background:rgba(61,214,245,.14);color:#c9f3ff;font-weight:600;box-shadow:inset 0 -2px 0 #3dd6f5}
+.sv-ob{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:11px}
+.sv-cover{position:relative;overflow:hidden;border-radius:10px;flex:none;background:linear-gradient(135deg,#3dd6f5 0%,#5b7cfa 42%,#a45cf5 78%,#f05ca8 100%)}
+.sv-cover::after{content:'';position:absolute;left:22%;top:20%;width:56%;height:56%;border-radius:50%;background:radial-gradient(circle at 36% 30%,rgba(255,255,255,.6),rgba(255,255,255,.06) 62%);box-shadow:0 0 0 5px rgba(5,11,22,.3)}
+.sv-div{width:1px;height:15px;background:rgba(255,255,255,.12);flex:none;margin:0 2px}
+.sv-deck{display:flex;align-items:center;gap:4px;padding:5px 8px;background:rgba(8,14,25,.86);border-bottom:1px solid rgba(255,255,255,.09);flex:none}
+.sv-zone{font-size:7.5px;letter-spacing:.12em;text-transform:uppercase;color:rgba(160,180,210,.55);pointer-events:none}
+.sv-rl{display:grid;grid-template-columns:1fr 1fr;gap:.35rem 1.6rem;margin:.55rem 0 0;padding:0;list-style:none;font-size:.8rem;color:var(--text-secondary)}
+.sv-rl b{color:var(--text-primary);font-weight:600}
+.sv-table{width:100%;border-collapse:collapse;font-size:.8rem;margin-top:.4rem;background:var(--bg-secondary);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.sv-table th,.sv-table td{text-align:left;padding:.4rem .65rem;border-bottom:1px solid var(--border);vertical-align:top;color:var(--text-secondary)}
+.sv-table th{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text-tertiary);background:var(--bg-tertiary)}
+.sv-table td:nth-child(2){color:var(--text-primary);font-weight:500}
+.sv-table tr:last-child td{border-bottom:none}
+.sv-note{font-size:.82rem;color:var(--text-secondary);margin-top:.45rem}
+.sv-note b{color:var(--text-primary)}
+.sv-two{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-top:.5rem}
+.sv-two .sv-win{margin-top:0;height:clamp(250px,30vw,340px)}
+.sv-primary{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 9px;border-radius:99px;background:linear-gradient(135deg,#3dd6f5,#8b6cf6);color:#05101c;font-size:9px;font-weight:600;white-space:nowrap}
+.sv-outline{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 8px;border-radius:99px;border:1px solid rgba(255,255,255,.16);color:#c6d2e6;font-size:9px;white-space:nowrap}
+.sv-tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:4px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#aab6cc;font-size:8px;letter-spacing:.04em;white-space:nowrap}
+.sv-old{display:inline-flex;align-items:center;justify-content:center;font-size:7.5px;letter-spacing:.1em;text-transform:uppercase;padding:1px 6px;border-radius:4px;background:rgba(255,140,120,.12);border:1px solid rgba(255,140,120,.35);color:#ffb3a3}
+.sv-new{display:inline-flex;align-items:center;justify-content:center;font-size:7.5px;letter-spacing:.1em;text-transform:uppercase;padding:1px 6px;border-radius:4px;background:rgba(61,214,245,.12);border:1px solid rgba(61,214,245,.35);color:#9be9fc}
+.sv-strip{display:flex;flex-wrap:wrap;gap:3px;padding:0 2px}
+.sv-setrow{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.06);font-size:8.5px}
+.sv-setrow:last-child{border-bottom:none}
+.sv-setrow .t{font-weight:600;color:#dbe4f2}
+.sv-setrow .d{color:#7c8ba3;font-size:7.5px;margin-top:1px}
+.sv-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;flex:1;text-align:center;padding:10px;}
+.sv-mono{font-family:ui-monospace,Consolas,monospace;font-size:8px;color:#9be9fc;}
+</style>
+
+<h2>Section 5 — Motion, responsive, states, accessibility, and what stays untouched</h2>
+<p class="subtitle">The rules that hold the whole relayout together. Everything here uses the existing tokens in <code>layout.css</code> — one motion vocabulary, one breakpoint story, one state contract — so the rebuild reads as the same app, rearranged.</p>
+
+<div class="label">Motion — what moves, what never moves</div>
+<table class="sv-table">
+  <thead><tr><th>Place</th><th>What happens</th><th>Property &amp; token</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td>Deck tab active change</td><td>Existing pill background/underline transition</td><td>colors, <code>--motion-micro</code> (120 ms) <code>--ease-out</code></td><td>Unchanged from today's nav items.</td></tr>
+    <tr><td>Rail mode body swap</td><td>Outgoing body fades out, incoming fades in — transport below never moves</td><td>opacity, <code>--motion-micro</code> (120 ms) <code>--ease-out</code></td><td>The “~150 ms” quoted in Section 2 is this token — closest existing step. No translate; body is scrollable so no scale.</td></tr>
+    <tr><td>Rail expanded ↔ compact at 1180 px</td><td>Snaps — no width animation</td><td>none</td><td>Stage never reflows mid-transition. Resize is instant, like a responsive breakpoint should be.</td></tr>
+    <tr><td>Full Now Playing view</td><td>Rises from the bottom below the deck, fades in</td><td>translate + opacity, existing 320 ms fly with <code>cubicOut</code></td><td>Unchanged timing. Deck stays visible and painted above it. Closing plays the existing reverse.</td></tr>
+    <tr><td>Full view tab switch</td><td>Instant body swap</td><td>none</td><td>Same as today's tabs: only the active tab is mounted.</td></tr>
+    <tr><td>Track change (rail body + full stage)</td><td>Existing art crossfade and scale-in</td><td>opacity / scale, existing tokens</td><td>Unchanged.</td></tr>
+    <tr><td>Settings dialog</td><td>Existing open/close zoom-fade</td><td><code>aurora-dialog-in/out</code> (260 / 120 ms)</td><td>Tab switch is instant. Dialog width never animates — same width rule as today.</td></tr>
+    <tr><td>Menus, popovers, toasts, banners</td><td>Existing anchored-menu and toast motion, only repositioned (toasts bottom-right of stage)</td><td>existing token values</td><td>No new keyframes; position changes only.</td></tr>
+    <tr><td>Page content enter</td><td>Existing <code>content-in</code></td><td><code>--motion-panel</code> (260 ms) <code>--ease-out</code></td><td>Unchanged.</td></tr>
+    <tr><td>Reduced motion</td><td>Global kill rules already in <code>layout.css</code> apply to every new transition</td><td><code>prefers-reduced-motion: reduce</code></td><td>New fades collapse to instant; nothing new bypasses the global kill.</td></tr>
+    <tr><td>Removed</td><td>Sidebar collapse animation; floating panel slide-ins (Queue/Lyrics/Comments overlays)</td><td>—</td><td>Those components leave the layout; the motion goes with them.</td></tr>
+  </tbody>
+</table>
+<p class="sv-note"><b>Hard rules:</b> transform and opacity only for new motion; never animate width, height, padding or the rail column; no backdrop-filter and no blurred animated layers; no idle loops. Every animation removed or added is listed above so it can be checked against <code>docs/V2-EXECUTION-STATUS.md</code>.</p>
+
+<div class="label" style="margin-top:1.6rem;">Responsive matrix — one deck, one rail, every width</div>
+<table class="sv-table">
+  <thead><tr><th>Window width</th><th>Deck</th><th>Rail</th><th>Stage &amp; pages</th></tr></thead>
+  <tbody>
+    <tr><td><b>≥ 1180 px</b> (1180–1439, 1440+, maximized)</td><td>Single row, every tab and cluster label visible</td><td>Expanded 320 px sibling card sheet; mode header + body + pinned transport</td><td>Stage takes remaining width; full view shows stage + tabs column (34%, min 170, max 250)</td></tr>
+    <tr><td><b>900–1179 px</b> (including the 900 px window minimum)</td><td>Same single row; Integrations trigger drops its text label (icon + active dot); brand wordmark hides only if the active locale actually overflows — German is the stress test</td><td>Compact 68 px strip: cover, play/pause, expand. No mode body, no transport extras</td><td>Stage unchanged; full view is the only place rail modes appear; page title rows wrap actions as described in Section 3</td></tr>
+    <tr><td><b>200% zoom</b></td><td>Governed by the same width breakpoints (effective CSS width halves)</td><td>Falls into compact mode</td><td>Settings strip wraps; History filter wraps under title; no horizontal scroll anywhere</td></tr>
+    <tr><td><b>Long locales (26 active)</b></td><td>Tabs never truncate; deck labels are fixed i18n strings that were already sized for translation</td><td>Rail header mode label truncates before the toggles do</td><td>Titles use <code>min-w-0</code> + truncate; action buttons never shrink; filter fields wrap</td></tr>
+  </tbody>
+</table>
+
+<div class="label" style="margin-top:1.6rem;">State coverage — every empty and edge state gets a home</div>
+<div class="sv-two">
+  <div class="sv-win" role="img" aria-label="Empty-state layout sketch: page header stays in place while the empty state sits centered in the content area under it">
+    <div class="sv-deck"><span class="sv-brand"><span class="sv-logo"></span>SivMusic</span><span class="sv-tab on">Home</span><span class="sv-tab">Search</span><span class="sv-tab">Library ▾</span><span class="sv-tab">More ▾</span><span style="flex:1"></span></div>
+    <div style="display:flex;flex:1;min-height:0;gap:6px;padding:6px;">
+      <div class="sv-ob" style="flex:1;min-width:0;border-radius:10px;display:flex;flex-direction:column;overflow:hidden;">
+        <div class="sv-row" style="justify-content:space-between;padding:7px 9px 4px;flex:none;"><span style="font-size:11px;font-weight:700;">Library</span><span class="sv-primary">＋ New playlist</span></div>
+        <div class="sv-row" style="gap:4px;padding:0 9px 5px;flex:none;"><span class="sv-chip on">All</span><span class="sv-chip">Playlists</span><span class="sv-chip">Albums</span><span class="sv-chip">Artists</span></div>
+        <div class="sv-empty">
+          <span class="sv-ico" style="width:24px;height:24px;border-radius:8px;font-size:12px;">♫</span>
+          <span style="font-size:9.5px;font-weight:600;">Nothing saved yet</span>
+          <span class="sv-txt" style="font-size:8px;max-width:140px;">Empty state copy and the import nudge live here — under the title row, never replacing it.</span>
+          <span class="sv-outline" style="margin-top:2px;">◉ Import from Spotify <span class="sv-tag">EXP</span></span>
+        </div>
+      </div>
+      <div class="sv-ob" style="width:22%;min-width:70px;flex:none;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:rgba(10,17,30,.84);">
+        <span class="sv-cover" style="width:24px;height:24px;border-radius:6px;"></span>
+        <span class="sv-play" style="width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,#3dd6f5,#8b6cf6);display:inline-flex;align-items:center;justify-content:center;font-size:8px;color:#05101c;">▶</span>
+        <span class="sv-dim" style="font-size:7px;">not playing</span>
+      </div>
+    </div>
+  </div>
+  <div class="sv-win" role="img" aria-label="Error and loading state placement sketch: skeleton above, retry card centered in content area, rail unaffected">
+    <div class="sv-deck"><span class="sv-brand"><span class="sv-logo"></span>SivMusic</span><span class="sv-tab">Home</span><span class="sv-tab on">Search</span><span class="sv-tab">Library ▾</span><span class="sv-tab">More ▾</span><span style="flex:1"></span></div>
+    <div style="display:flex;flex:1;min-height:0;gap:6px;padding:6px;">
+      <div class="sv-ob" style="flex:1;min-width:0;border-radius:10px;display:flex;flex-direction:column;overflow:hidden;">
+        <div class="sv-row" style="justify-content:space-between;padding:7px 9px 4px;flex:none;"><span style="font-size:11px;font-weight:700;">Search</span><span class="sv-dim" style="font-size:7.5px;">no header actions</span></div>
+        <div class="sv-ob" style="margin:0 9px 5px;padding:5px 7px;display:flex;gap:4px;align-items:center;flex:none;background:rgba(255,255,255,.03);">
+          <span style="font-size:8px;">⌕</span><span class="sv-dim" style="font-size:8px;">Search songs, albums, artists…</span>
+        </div>
+        <div style="padding:0 9px;display:flex;gap:4px;flex:none;"><span class="sv-chip on">All</span><span class="sv-chip">Songs</span><span class="sv-chip">Albums</span><span class="sv-chip">Artists</span></div>
+        <div class="sv-empty">
+          <span class="sv-ico" style="width:20px;height:20px;border-radius:7px;font-size:10px;">!</span>
+          <span style="font-size:9.5px;font-weight:600;">Couldn't load results</span>
+          <span class="sv-txt" style="font-size:8px;max-width:140px;">Error copy with a single retry action, centered under the header.</span>
+          <span class="sv-outline" style="margin-top:2px;">↻ Retry</span>
+        </div>
+      </div>
+      <div class="sv-ob" style="width:22%;min-width:70px;flex:none;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:rgba(10,17,30,.84);">
+        <span class="sv-cover" style="width:24px;height:24px;border-radius:6px;"></span>
+        <span class="sv-play" style="width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,#3dd6f5,#8b6cf6);display:inline-flex;align-items:center;justify-content:center;font-size:8px;color:#05101c;">▶</span>
+        <span class="sv-dim" style="font-size:7px;">playback keeps going</span>
+      </div>
+    </div>
+  </div>
+</div>
+<ul class="sv-rl" style="margin-top:.6rem;">
+  <li><b>Rule:</b> the title row always renders first; loading skeletons, empty states, sign-in prompts and error cards render in the content area below it. The header never jumps in or out.</li>
+  <li><b>Nothing playing:</b> deck and rail stay in place, rail shows placeholder art + <code>player.not_playing</code>; full view cannot open on nothing; pages unaffected.</li>
+  <li><b>Offline / signed out / import running:</b> deck status chips show only when real (import progress, offline-only); badge counts come from the existing state, no placeholders.</li>
+  <li><b>Toasts, update banner, recovery notice:</b> bottom-right of the stage, above the 32 px bottom gutter; back-to-top is bottom-left; they never overlap.</li>
+  <li><b>Full view / theater:</b> page behind is parked (existing <code>covered</code> logic); deck stays interactive in full view; theater keeps its own fullscreen rules.</li>
+  <li><b>Narrow rail during drag-reorder:</b> expanded rail keeps 320 px at all widths ≥ 1180, so QueueList drag behavior is unchanged; compact strip has no queue body.</li>
+</ul>
+
+<div class="label" style="margin-top:1.6rem;">Accessibility contract</div>
+<ul class="sv-rl">
+  <li><b>Landmarks:</b> deck is the top <code>header</code>; the right rail is a labelled <code>aside</code> (Now Playing); stage <code>main</code> keeps its id and scroll ownership.</li>
+  <li><b>Keyboard reach:</b> every action in deck, rail, headers and menus is a real button or menu item in DOM order. Deck: brand → Home → Search → Library → More → status → back/forward/refresh → Integrations → theme → Settings → Account → Mini player → window controls. Rail: header toggles → body → device → seek → transport → volume.</li>
+  <li><b>Focus:</b> visible ring on all interactive elements (existing token). Opening full view moves focus into it; closing returns focus to the ⤢ that opened it. Rail mode toggles keep focus on the toggle. Mode icons carry aria-pressed / aria-current and accessible names; the rail mode label is a polite live region only on mode change.</li>
+  <li><b>Tabs and menus:</b> settings strip and full-view tabs use <code>role="tablist"</code> with arrow-key roving; menus keep the existing anchored-menu focus trap and Esc.</li>
+  <li><b>Hit targets:</b> icon buttons keep ≥ 32 px visual and ≥ 40 px hit area in the deck and rail; compact rail controls 44 px tall.</li>
+  <li><b>Contrast:</b> zero color changes, so every existing AA pairing carries over; relocated text sits on the same token backgrounds (stage card, card sheet, popover) it used before.</li>
+  <li><b>Live regions:</b> toasts, update state and recovery messages keep their existing <code>role="alert"</code>/status wiring, now anchored bottom-right.</li>
+  <li><b>No keyboard traps:</b> full view, Theater, dialogs and menus all close with Esc; focus returns to the opener every time.</li>
+</ul>
+
+<div class="label" style="margin-top:1.6rem;">Out of scope — what this relayout will not touch</div>
+<ul class="sv-rl">
+  <li><b>Design:</b> colors, themes, Aurora surfaces, typography, font sizes of existing headings in heroes, radii, shadows, icon set, and the existing motion tokens themselves.</li>
+  <li><b>Backend:</b> Rust crates, Tauri commands, capabilities/CSP, libmpv pipeline, audio DSP, karaoke/ONNX runtime, listen-together protocol, SQLite schema and migrations.</li>
+  <li><b>Features:</b> playback logic, queue semantics, lyrics timing, search backend, import pipelines, updater, global hotkeys, Discord RPC, Last.fm scrobbling.</li>
+  <li><b>Copy and locales:</b> no new copy except the single new i18n key <code>nav.integrations</code> (English fallback in the other 33 files, like any new key); existing translations untouched.</li>
+  <li><b>Dependencies:</b> no new npm or Cargo packages; no new stores; no second playback authority.</li>
+  <li><b>Data:</b> no user data moved, renamed, or deleted; settings keys stay identical, including <code>tabbedPlayer</code>, <code>classicPlayer</code> and <code>nowPlayingPill</code> (which keeps its setting and only rides the relocated queue view).</li>
+</ul>
+
+<div class="label" style="margin-top:1.6rem;">Verification plan (after approval, during implementation)</div>
+<ul class="sv-rl">
+  <li><b>Gates:</b> <code>pnpm check</code>, <code>pnpm test</code>, <code>pnpm build</code>; <code>cargo fmt --all -- --check</code>, <code>cargo clippy --workspace --all-targets -- -D warnings</code>, <code>cargo test --all</code> with <code>RUSTFLAGS='-L native=.libmpv'</code>.</li>
+  <li><b>Real WebView/CDP passes:</b> 900, 1024, 1180, 1440, maximized; dark + light theme; DE/TR/RU/EN locales; keyboard-only pass; 200% zoom pass; reduced-motion pass.</li>
+  <li><b>Behavior evidence:</b> playback continues across navigations and relayout states; full view opens/closes with focus returning; mode swap mounts only one body; queue drag-reorder works at 320 px; settings search jumps to rows; all 42 existing tests plus new layout checks.</li>
+  <li><b>Performance &amp; memory:</b> before/after warmed steady-state aggregate private working set and private commit (honest numbers, baseline already known to sit above the 110/150 MB target), frame timing during full-view open, rail swap and settings tab switch, karaoke measured separately; no removal of existing animations without recorded measurements.</li>
+  <li><b>Docs:</b> update <code>docs/V2-EXECUTION-STATUS.md</code> with measured results, verified states and anything unverified.</li>
+</ul>

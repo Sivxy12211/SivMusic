@@ -1285,7 +1285,7 @@ mod tests {
         sent_now(&mut p, 30);
         assert_eq!(p.plan(), Act::Idle, "the paused card is up and current");
 
-        p.apply(Msg::Config(Box::new(RpcConfig::default())));
+        p.apply(Msg::Config(Box::default()));
         assert_eq!(p.plan(), Act::Clear);
     }
 

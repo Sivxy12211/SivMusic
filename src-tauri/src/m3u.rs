@@ -52,12 +52,8 @@ fn parse_extinf(rest: &str) -> (i64, Option<String>, Option<String>) {
         Some((m, d)) => (m, d),
         None => (rest, ""),
     };
-    let secs = meta
-        .split_whitespace()
-        .next()
-        .and_then(|s| s.parse::<i64>().ok())
-        .unwrap_or(0)
-        .max(0);
+    let secs =
+        meta.split_whitespace().next().and_then(|s| s.parse::<i64>().ok()).unwrap_or(0).max(0);
     let display = display.trim();
     if display.is_empty() {
         return (secs, None, None);
@@ -74,7 +70,9 @@ fn parse_extinf(rest: &str) -> (i64, Option<String>, Option<String>) {
 fn resolve_path(raw: &str, base_dir: &Path) -> PathBuf {
     let cleaned = unquote(raw);
     // `file:///C:/x` / `file:///home/x` is a common export shape.
-    let cleaned = strip_directive(cleaned, "file:///").map(|_| &cleaned["file:///".len()..]).unwrap_or(cleaned);
+    let cleaned = strip_directive(cleaned, "file:///")
+        .map(|_| &cleaned["file:///".len()..])
+        .unwrap_or(cleaned);
     // `/C:/x` (from file:///C:/x on Windows) is drive-qualified once the leading slash is gone.
     let bytes = cleaned.as_bytes();
     let drive_path = bytes.len() >= 3
@@ -117,7 +115,12 @@ pub fn parse(text: &str, base_dir: &Path) -> ParsedM3u {
         }
         let path = resolve_path(line, base_dir);
         let (duration_secs, artist, title) = pending.take().unwrap_or((0, None, None));
-        out.entries.push(M3uEntry { path: path.to_string_lossy().to_string(), duration_secs, artist, title });
+        out.entries.push(M3uEntry {
+            path: path.to_string_lossy().to_string(),
+            duration_secs,
+            artist,
+            title,
+        });
     }
     out
 }
@@ -179,7 +182,10 @@ mod tests {
         assert_eq!(parsed.entries[0].artist.as_deref(), Some("Drake"));
         assert_eq!(parsed.entries[0].title.as_deref(), Some("Passionfruit"));
 
-        assert_eq!(parsed.entries[1].path, Path::new("C:\\Lists").join("sub/relative.flac").to_string_lossy());
+        assert_eq!(
+            parsed.entries[1].path,
+            Path::new("C:\\Lists").join("sub/relative.flac").to_string_lossy()
+        );
         assert_eq!(parsed.entries[1].duration_secs, 0, "-1 reads as unknown");
         assert_eq!(parsed.entries[1].artist, None);
         assert_eq!(parsed.entries[1].title.as_deref(), Some("Unknown Length"));
@@ -254,7 +260,8 @@ mod tests {
 
     #[test]
     fn comments_and_blank_lines_are_skipped() {
-        let parsed = parse("#EXTM3U\n\n# a comment\n#EXTINF:5,X - Y\n\na.mp3\n", Path::new("C:\\L"));
+        let parsed =
+            parse("#EXTM3U\n\n# a comment\n#EXTINF:5,X - Y\n\na.mp3\n", Path::new("C:\\L"));
         assert_eq!(parsed.entries.len(), 1);
         assert_eq!(parsed.entries[0].title.as_deref(), Some("Y"));
     }

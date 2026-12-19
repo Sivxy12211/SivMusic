@@ -117,6 +117,7 @@
 		"generic_title": "Нещо се обърка"
 	},
 	"nav": {
+		"integrations": "Integrations",
 		"home": "Начало",
 		"search": "Търсене",
 		"library": "Библиотека",

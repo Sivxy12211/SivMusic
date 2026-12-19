@@ -60,7 +60,7 @@ pub fn is_locked() -> bool {
 fn enabled(app: &AppHandle) -> bool {
     app.try_state::<Arc<AppState>>()
         .and_then(|s| s.db.get_setting(ENABLED_KEY))
-        .is_none_or(|v| v != "false")
+        .map_or(true, |v| v != "false")
 }
 
 /// Build (or re-show) the overlay. **Main thread only** - GTK and Windows both want window
@@ -158,7 +158,7 @@ pub fn state(app: &AppHandle) -> OverlayState {
     let win = app.get_webview_window(LABEL);
     let exists = win.is_some();
     let visible = win.as_ref().is_some_and(|w| w.is_visible().unwrap_or(false));
-    let bounds = win.as_ref().and_then(|w| current_rect(w));
+    let bounds = win.as_ref().and_then(current_rect);
     OverlayState { exists, visible, locked: is_locked(), bounds }
 }
 
@@ -181,10 +181,8 @@ pub fn reset_position(app: &AppHandle) -> Result<(), String> {
         .map(|m| rect_of(m.work_area().position, m.work_area().size))
         .or_else(|| monitors.first().copied())
         .unwrap_or(default_display());
-    let placed = clamp_to_monitors(
-        default_bounds(work, w, h, (MARGIN * scale).round() as i32),
-        &monitors,
-    );
+    let placed =
+        clamp_to_monitors(default_bounds(work, w, h, (MARGIN * scale).round() as i32), &monitors);
     apply_rect(&win, placed)?;
     if let Some(state) = app.try_state::<Arc<AppState>>() {
         state.db.set_setting(BOUNDS_KEY, &format_bounds(placed));
@@ -265,10 +263,7 @@ fn monitor_rects(win: &WebviewWindow) -> Vec<Rect> {
 }
 
 fn physical_size(logical: (f64, f64), scale: f64) -> (u32, u32) {
-    (
-        (logical.0 * scale).round() as u32,
-        (logical.1 * scale).round() as u32,
-    )
+    ((logical.0 * scale).round() as u32, (logical.1 * scale).round() as u32)
 }
 
 fn default_display() -> Rect {
@@ -315,10 +310,20 @@ pub fn clamp_to_monitors(b: Rect, monitors: &[Rect]) -> Rect {
     for m in monitors {
         let right = m.x + m.w as i32;
         let bottom = m.y + m.h as i32;
-        let dx =
-            if cx < m.x { m.x - cx } else if cx >= right { cx - (right - 1) } else { 0 };
-        let dy =
-            if cy < m.y { m.y - cy } else if cy >= bottom { cy - (bottom - 1) } else { 0 };
+        let dx = if cx < m.x {
+            m.x - cx
+        } else if cx >= right {
+            cx - (right - 1)
+        } else {
+            0
+        };
+        let dy = if cy < m.y {
+            m.y - cy
+        } else if cy >= bottom {
+            cy - (bottom - 1)
+        } else {
+            0
+        };
         let d = dx as i64 * dx as i64 + dy as i64 * dy as i64;
         if d == 0 {
             inside = true;

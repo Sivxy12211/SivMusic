@@ -5,7 +5,6 @@
 	import { HugeiconsIcon } from '@hugeicons/svelte';
 	import {
 		ArrowUpBigIcon,
-		DashboardSquareEditIcon,
 		IterationCcwIcon,
 		MusicNote01Icon,
 		ViewOffSlashIcon
@@ -392,67 +391,51 @@
      window's background rather than behind it. -->
 <div class="relative isolate">
 	<div class="pointer-events-none absolute inset-x-0 top-0 h-[400px]" {@attach watchScroll}></div>
-	<HomeHero />
-	<!-- The feed's control row: Edit Home, then the mood chips. Sticky, so both
-	     stay reachable while the feed scrolls under them instead of leaving with the header.
-	     Always rendered, even with the chips switched off in Edit home: the button that switches them
-	     back on lives here, so this row is the one part of the page that can't be hidden.
-	     Opaque when pinned rather than blurred: a backdrop-filter repainting on every scroll frame
-	     is the one thing WebKitGTK reliably chokes on. Under it, a short fade instead of a rule. -->
-	<div class="h-px" {@attach stickWatch}></div>
-	<div
-		class="sticky top-0 z-20 flex items-start gap-2 px-5 py-2.5 transition-colors duration-200 sm:px-6 {stuck
-			? 'bg-background'
-			: ''}"
-	>
-		<!-- Leads the row, ahead of the chips, and never scrolls away with them: the only way into
-		     arranging home. An icon beside the chips (the tooltip names it); labelled once the chips
-		     are switched off, when it is alone in the row and a bare glyph would say nothing.
-		     Sized by the same padding and line height as a chip, plus its outline. Top-aligned with the
-		     chips, not centred on the row: an overflowing chip row reserves 4px under itself for the
-		     scrollbar, which put the button below them. -mt-px splits the outline's 2px. -->
-		<button
-			onclick={() => (editing = true)}
-			title={chipRow ? t('home.edit_home') : undefined}
-			aria-label={chipRow ? t('home.edit_home') : undefined}
-			class="-mt-px flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border py-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground {chipRow
-				? 'px-1.5'
-				: 'pl-3 pr-3.5 text-sm font-medium'}"
+	<HomeHero onedit={() => (editing = true)} />
+	<!-- The mood chips. Sticky, so they stay reachable while the feed scrolls under them instead
+	     of leaving with the header; hidden entirely when Edit home switches them off (the hero's
+	     Edit Home button is the way back). Opaque when pinned rather than blurred: a
+	     backdrop-filter repainting on every scroll frame is the one thing WebKitGTK reliably
+	     chokes on. Under it, a short fade instead of a rule. -->
+	{#if chipRow}
+		<div class="h-px" {@attach stickWatch}></div>
+		<div
+			class="sticky top-0 z-20 flex items-start gap-2 px-6 py-2.5 transition-colors duration-200 {stuck
+				? 'bg-background'
+				: ''}"
 		>
-			<HugeiconsIcon icon={DashboardSquareEditIcon} class="h-5 w-5" />
-			{#if !chipRow}{t('home.edit_home')}{/if}
-		</button>
-		<div class="min-w-0 flex-1">
-			{#if showChips}
-				<div class="rail flex gap-2 overflow-x-auto">
-					<!-- An explicit "All" is the way out of a filter. Clicking the active chip again also
-					     clears it, but nobody discovers that, and nothing else on screen says you're filtered. -->
-					<button onclick={() => load(null)} class={chipClass(!selected)}>{t('common.all')}</button>
-					{#each chips as chip (chip.params)}
-						<button
-							onclick={() => load(selected === chip.params ? null : chip.params)}
-							class={chipClass(selected === chip.params)}
-						>
-							{chip.title}
-						</button>
-					{/each}
-				</div>
-			{:else if loading && personal.home.chips}
-				<!-- Hold the chips' place on a cold load: they arrive with the feed. -->
-				<div class="flex gap-2 overflow-hidden" aria-hidden="true">
-					{#each ['w-10', 'w-16', 'w-20', 'w-14', 'w-24', 'w-16'] as w, i (i)}
-						<Skeleton class="h-8 shrink-0 rounded-full {w}" />
-					{/each}
-				</div>
+			<div class="min-w-0 flex-1">
+				{#if showChips}
+					<div class="rail flex gap-2 overflow-x-auto">
+						<!-- An explicit "All" is the way out of a filter. Clicking the active chip again also
+						     clears it, but nobody discovers that, and nothing else on screen says you're filtered. -->
+						<button onclick={() => load(null)} class={chipClass(!selected)}>{t('common.all')}</button>
+						{#each chips as chip (chip.params)}
+							<button
+								onclick={() => load(selected === chip.params ? null : chip.params)}
+								class={chipClass(selected === chip.params)}
+							>
+								{chip.title}
+							</button>
+						{/each}
+					</div>
+				{:else if loading && personal.home.chips}
+					<!-- Hold the chips' place on a cold load: they arrive with the feed. -->
+					<div class="flex gap-2 overflow-hidden" aria-hidden="true">
+						{#each ['w-10', 'w-16', 'w-20', 'w-14', 'w-24', 'w-16'] as w, i (i)}
+							<Skeleton class="h-8 shrink-0 rounded-full {w}" />
+						{/each}
+					</div>
+				{/if}
+			</div>
+			{#if stuck}
+				<div
+					class="pointer-events-none absolute inset-x-0 top-full h-5 bg-gradient-to-b from-background to-transparent"
+				></div>
 			{/if}
 		</div>
-		{#if stuck}
-			<div
-				class="pointer-events-none absolute inset-x-0 top-full h-5 bg-gradient-to-b from-background to-transparent"
-			></div>
-		{/if}
-	</div>
-	<div class="px-5 pb-8 pt-4 sm:px-6">
+	{/if}
+	<div class="px-6 pb-8 pt-4">
 		{#snippet shelfSkeletons(n: number)}
 			{#each Array(n) as _, s (s)}
 				<section aria-hidden="true">
@@ -564,14 +547,13 @@
 <RecapPopup bind:open={recapPopup} />
 
 {#if scrolled && !recapPopup}
-	<!-- Clears the player bar when there is one. z-10 keeps it under the queue/lyrics overlays. -->
+	<!-- Anchored to the stage's bottom-left corner (the stage is the positioned ancestor; `main`
+	     is not). z-10 keeps it under the full Now Playing view. -->
 	<button
 		transition:fade={{ duration: 150 }}
 		onclick={() => scroller?.scrollTo({ top: 0, behavior: 'smooth' })}
 		aria-label={t('a11y.back_to_top')}
-		class="fixed right-6 z-10 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-110 {playback.now
-			? 'bottom-28'
-			: 'bottom-6'}"
+		class="absolute bottom-8 left-6 z-10 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-110"
 	>
 		<HugeiconsIcon icon={ArrowUpBigIcon} class="h-5 w-5" />
 	</button>

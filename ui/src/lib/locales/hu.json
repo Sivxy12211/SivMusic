@@ -232,6 +232,7 @@
 		"generic_title": "Valami hiba történt"
 	},
 	"nav": {
+		"integrations": "Integrations",
 		"home": "Főoldal",
 		"search": "Keresés",
 		"library": "Könyvtár",

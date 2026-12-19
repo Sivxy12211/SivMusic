@@ -65,6 +65,9 @@ pub(super) struct SyncState {
     look: Option<Value>,
 }
 
+/// The UI snapshot tuple returned by [`LinkSession::sync_view`].
+type SyncView = (HashMap<String, Option<bool>>, HashMap<String, bool>, Option<String>);
+
 impl LinkSession {
     fn sync(&self) -> std::sync::MutexGuard<'_, SyncState> {
         self.sync.lock().unwrap_or_else(|e| e.into_inner())
@@ -126,9 +129,7 @@ impl LinkSession {
 
     /// For the UI's snapshot: this device's answer per device, whether each one's last hello
     /// said it shares history back (absent until it said hello), and who is waiting on an answer.
-    pub(super) fn sync_view(
-        &self,
-    ) -> (HashMap<String, Option<bool>>, HashMap<String, bool>, Option<String>) {
+    pub(super) fn sync_view(&self) -> SyncView {
         let shares = self.peers().into_iter().map(|(id, p)| (id, p.share)).collect();
         let s = self.sync();
         let theirs = s.heard.iter().map(|(id, h)| (id.clone(), h.history)).collect();

@@ -140,7 +140,8 @@ struct AudioFilters {
 }
 
 /// Centre frequencies of the ten ISO equalizer bands, Hz.
-pub const EQ_BANDS: [f64; 10] = [31.0, 62.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0, 16000.0];
+pub const EQ_BANDS: [f64; 10] =
+    [31.0, 62.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0, 16000.0];
 /// Per-band and preamp gain ceiling, dB.
 pub const EQ_GAIN_LIMIT: f64 = 12.0;
 /// Low-shelf boost ceiling, dB.
@@ -163,13 +164,7 @@ pub struct EqSettings {
 
 impl Default for EqSettings {
     fn default() -> Self {
-        Self {
-            enabled: false,
-            bands_db: [0.0; 10],
-            preamp_db: 0.0,
-            bass_boost: 0.0,
-            balance: 0.0,
-        }
+        Self { enabled: false, bands_db: [0.0; 10], preamp_db: 0.0, bass_boost: 0.0, balance: 0.0 }
     }
 }
 
@@ -1050,7 +1045,7 @@ impl Player {
         // seek past it. A backward seek can need the network too (mpv prunes behind the reader);
         // the mpv log is what says which, when `SIVMUSIC_MPV_LOG` is on.
         let cached_to = self.mpv().get_property::<f64>("demuxer-cache-time").ok();
-        let past_cache_end = cached_to.map_or(true, |c| position_secs > c);
+        let past_cache_end = cached_to.is_none_or(|c| position_secs > c);
         tracing::info!(to = position_secs, cached_to, past_cache_end, "seek");
         self.mpv().command("seek", &[&position_secs.to_string(), "absolute"])?;
         Ok(())
@@ -1460,11 +1455,8 @@ fn eq_graph(eq: &EqSettings) -> String {
         }
     }
     if eq.balance.abs() > 0.0001 {
-        let (l, r) = if eq.balance > 0.0 {
-            (1.0 - eq.balance, 1.0)
-        } else {
-            (1.0, 1.0 + eq.balance)
-        };
+        let (l, r) =
+            if eq.balance > 0.0 { (1.0 - eq.balance, 1.0) } else { (1.0, 1.0 + eq.balance) };
         filters.push(format!("pan=stereo|c0={l:.3}*c0|c1={r:.3}*c1"));
     }
     let body = if filters.is_empty() { "anull".to_string() } else { filters.join(",") };
@@ -2648,7 +2640,7 @@ mod tests {
             }
             let bytes = std::fs::read(&output).unwrap();
             let samples: Vec<i16> =
-                bytes.chunks_exact(2).map(|s| i16::from_le_bytes([s[0], s[1]])).collect();
+                bytes.as_chunks::<2>().0.iter().map(|s| i16::from_le_bytes([s[0], s[1]])).collect();
             assert!(
                 samples.len() >= (48000.0 * 4.0 / tempo.get()) as usize,
                 "render produced too little audio"
@@ -3243,7 +3235,10 @@ mod tests {
     #[test]
     fn eq_graph_is_anull_for_flat_bands_and_keeps_headroom() {
         let eq = flat_eq();
-        assert_eq!(super::eq_graph(&eq), "[in]anull,alimiter=limit=1:level=disabled:latency=1[out]");
+        assert_eq!(
+            super::eq_graph(&eq),
+            "[in]anull,alimiter=limit=1:level=disabled:latency=1[out]"
+        );
         let filter = super::eq_filter(&eq);
         assert!(filter.starts_with("@eq:lavfi=graph=%"));
         assert!(filter.ends_with("%threads=1"));
@@ -3261,7 +3256,17 @@ mod tests {
             balance: 0.25,
         };
         let graph = super::eq_graph(&eq);
-        let order = ["volume=-2.00dB", "bass=g=5.00:f=100:t=q:w=0.7", "equalizer=f=31:t=q:w=1.41:g=3.00", "equalizer=f=125:t=q:w=1.41:g=-2.50", "equalizer=f=1000:t=q:w=1.41:g=1.50", "equalizer=f=8000:t=q:w=1.41:g=4.00", "equalizer=f=16000:t=q:w=1.41:g=-1.00", "pan=stereo|c0=0.750*c0|c1=1.000*c1", "alimiter=limit=1:level=disabled:latency=1"];
+        let order = [
+            "volume=-2.00dB",
+            "bass=g=5.00:f=100:t=q:w=0.7",
+            "equalizer=f=31:t=q:w=1.41:g=3.00",
+            "equalizer=f=125:t=q:w=1.41:g=-2.50",
+            "equalizer=f=1000:t=q:w=1.41:g=1.50",
+            "equalizer=f=8000:t=q:w=1.41:g=4.00",
+            "equalizer=f=16000:t=q:w=1.41:g=-1.00",
+            "pan=stereo|c0=0.750*c0|c1=1.000*c1",
+            "alimiter=limit=1:level=disabled:latency=1",
+        ];
         let mut cursor = 0;
         for piece in order {
             let at = graph.find(piece).unwrap_or_else(|| panic!("missing {piece} in {graph}"));
@@ -3282,7 +3287,13 @@ mod tests {
 
     #[test]
     fn eq_validate_rejects_out_of_range_and_non_finite() {
-        let ok = super::EqSettings { enabled: true, bands_db: [12.0; 10], preamp_db: -12.0, bass_boost: 12.0, balance: -1.0 };
+        let ok = super::EqSettings {
+            enabled: true,
+            bands_db: [12.0; 10],
+            preamp_db: -12.0,
+            bass_boost: 12.0,
+            balance: -1.0,
+        };
         assert!(ok.validate().is_ok());
         let mut bad = ok;
         bad.bands_db[3] = 12.01;
@@ -3336,7 +3347,13 @@ mod tests {
         assert!(p.set_eq(bad).is_err());
         assert_eq!(p.eq_settings(), before, "rejected values leave state untouched");
 
-        let wanted = super::EqSettings { enabled: true, bands_db: [0.0, 0.0, 0.0, 2.0, 0.0, 0.0, -1.0, 0.0, 3.0, 0.0], preamp_db: -1.0, bass_boost: 2.0, balance: 0.0 };
+        let wanted = super::EqSettings {
+            enabled: true,
+            bands_db: [0.0, 0.0, 0.0, 2.0, 0.0, 0.0, -1.0, 0.0, 3.0, 0.0],
+            preamp_db: -1.0,
+            bass_boost: 2.0,
+            balance: 0.0,
+        };
         p.set_eq(wanted).unwrap();
         assert_eq!(p.eq_settings(), wanted);
         for mpv in [p.mpv().clone(), p.idle_mpv().unwrap()] {

@@ -70,8 +70,9 @@ pub enum SyncCommand {
     Release,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Role {
+    #[default]
     None,
     Host,
     Guest,
@@ -150,12 +151,6 @@ struct Inner {
 /// Host: the least time between two guest track changes. Each is a stream resolve on the host's
 /// IP, so a guest holding Next must not turn into a burst of them.
 const GUEST_SKIP_GAP: Duration = Duration::from_millis(500);
-
-impl Default for Role {
-    fn default() -> Self {
-        Role::None
-    }
-}
 
 #[derive(Debug, PartialEq, Eq)]
 enum Join {
@@ -993,6 +988,7 @@ const SILENCE_LIMIT: Duration = Duration::from_secs(60);
 /// AAAA ingress is a black hole from some networks; glibc sorts IPv6 first, so a host with working
 /// IPv6 burned six minutes on dead addresses before ever trying the IPv4 that works. Same reason a
 /// join request never reached the host: the socket carrying it was still in a SYN retry.
+#[allow(clippy::result_large_err)]
 pub(crate) async fn connect_ws(
     url: &str,
 ) -> Result<WebSocketStream<MaybeTlsStream<TcpStream>>, WsError> {
@@ -1035,6 +1031,12 @@ async fn connect_first(addrs: &[SocketAddr]) -> std::io::Result<TcpStream> {
     Err(last.unwrap_or_else(|| {
         std::io::Error::new(std::io::ErrorKind::AddrNotAvailable, "host resolved to nothing")
     }))
+}
+
+/// Exponential backoff, capped at 32s (context/19 Part B §1: the client's real ceiling).
+pub(crate) fn backoff_delay(attempt: u32) -> Duration {
+    let shift = attempt.clamp(1, 6) - 1; // 0..=5 → 1,2,4,8,16,32
+    Duration::from_secs(1u64 << shift)
 }
 
 #[cfg(test)]
@@ -1191,10 +1193,4 @@ mod tests {
     async fn no_addresses_is_an_error_not_a_hang() {
         assert!(connect_first(&[]).await.is_err());
     }
-}
-
-/// Exponential backoff, capped at 32s (context/19 Part B §1: the client's real ceiling).
-pub(crate) fn backoff_delay(attempt: u32) -> Duration {
-    let shift = attempt.clamp(1, 6) - 1; // 0..=5 → 1,2,4,8,16,32
-    Duration::from_secs(1u64 << shift)
 }

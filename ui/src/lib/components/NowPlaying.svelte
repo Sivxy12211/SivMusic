@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { fade, fly, scale } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
+	import { onDestroy, onMount, tick } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
 	import {
@@ -23,6 +24,7 @@
 	import * as Tabs from '$lib/components/ui/tabs';
 	import * as api from '$lib/api';
 	import {
+		closePlayerView,
 		np,
 		openAddToPlaylist,
 		pageCover,
@@ -56,30 +58,19 @@
 	import Ambient from './Ambient.svelte';
 	import CoverLyric from './CoverLyric.svelte';
 
-	// Off in settings, this view drops its tabs and the queue/lyrics panels stay in charge of both
-	// (see +layout): they paint above this (z-30 over z-20), so all this needs is to hand back the
-	// width they take at lg+ instead of letting them cover a third of the artwork. Below lg they're
-	// a scrimmed overlay and there's nothing to shrink into. In tabbed mode both are always closed.
-	// `lyricsOpen` is the lyrics/comments slot: the comments panel takes the lyrics' place, so either
-	// one open counts as that one panel.
-	// `onLyrics` opens the lyrics panel, which +layout owns: the lyric line's click when untabbed.
-	let {
-		queueOpen,
-		lyricsOpen,
-		onLyrics
-	}: { queueOpen: boolean; lyricsOpen: boolean; onLyrics: () => void } = $props();
+	// Settings > Appearance > Tabbed player: on shows the side tabs column inside the full view;
+	// off keeps the view stage-only (the rail carries the modes either way). No floating panels.
 	const tabbed = $derived(appearance.tabbedPlayer);
 	// The two layouts (Settings > Appearance > Classic player layout). One component, so both
 	// share every behaviour below: the video hole, the backdrop click, the wheel volume, Esc. Only
 	// the markup differs. The new one is the default, the original is opt-in.
 	const stage = $derived(!appearance.classicPlayer);
-	// ponytail: mirrors QueuePanel / LyricsPanel's w-80, keep in sync if those change.
-	const panels = $derived(Number(queueOpen) + Number(lyricsOpen));
-	const inset = $derived(['', 'lg:right-80', 'lg:right-[40rem]'][panels]);
 
 	// Going somewhere means the user wants that page, not this one: minimise. The player bar brings
 	// it back. beforeNavigate (not a pathname effect) so clicking the tab you're already on counts.
-	beforeNavigate(() => (np.open = false));
+	beforeNavigate(() => {
+		if (np.open) closePlayerView();
+	});
 
 	// Clicking the empty space around the artwork closes the view (#302), the way a dialog's
 	// backdrop does. `data-np-keep` marks the regions that own their clicks: the picture (with its
@@ -94,22 +85,31 @@
 	let releasedKeep = false;
 	function onBackdropClick(e: MouseEvent) {
 		if (!appearance.emptyClickTogglesPlayer || pressedKeep || releasedKeep || keeps(e.target)) return;
-		np.open = false;
+		closePlayerView();
 	}
 
 	// Enlarged lyrics take the whole view, the picture and the tab strip included. A class swap
 	// rather than unmounting the tabs: LyricsView must survive it or it refetches and loses its
 	// scroll position.
 	let big = $state(false);
+	// Full view tabs column: 34% of the view, clamped to 170–250 px on the new layout. The original
+	// layout keeps its fixed column.
+	const tabsCol = $derived(
+		big
+			? 'flex-1'
+			: stage
+				? 'w-[clamp(10.625rem,34%,15.625rem)] shrink-0 border-l border-foreground/10 bg-background/55'
+				: 'w-full md:w-[22rem] xl:w-[26rem]'
+	);
 	/** The picture's box, for the ambient light to glow around. */
 	let picBox = $state<HTMLElement | null>(null);
 	$effect(() => {
 		if (np.tab !== 'lyrics') big = false; // nothing to enlarge on the queue tab
 	});
-	// The lyric line under the cover opens the lyrics page: tabbed, the enlarged lyrics tab (Esc
-	// steps back to the cover); otherwise the lyrics panel, like the player bar's button.
+	// The lyric line under the cover opens the lyrics page: the enlarged lyrics tab. When the
+	// tabbed setting is off the view is stage-only, so the enlarged lyrics still take the whole
+	// view (Esc steps back to the cover) rather than doing nothing.
 	function openLyrics() {
-		if (!tabbed) return onLyrics();
 		np.tab = 'lyrics';
 		big = true;
 	}
@@ -121,7 +121,7 @@
 		if (e.key !== 'Escape' || e.defaultPrevented || ui.theaterOpen || typing(e.target)) return;
 		e.preventDefault();
 		if (big) big = false;
-		else np.open = false;
+		else closePlayerView();
 	}
 
 	// Google's CDN doesn't serve every rewritten size for every image (see MediaCard), and at this
@@ -209,6 +209,34 @@
 	// fly out) paints the view and the box over the picture meanwhile.
 	let settled = $state(false);
 	let view: HTMLElement;
+	// Focus moves into the view on open and returns to the ⤢ trigger on close; when the compact
+	// cover opened it, focus returns to the rail root instead (that cover may be gone on resize).
+	let opener: HTMLElement | null = null;
+	let returnToRail = false;
+	let focusReturned = false;
+	onMount(() => {
+		const active = document.activeElement;
+		returnToRail = active instanceof HTMLElement && active.matches('[data-np-cover-open]');
+		opener = active instanceof HTMLElement && active.matches('[data-np-expand]') ? active : null;
+		void tick().then(() => view?.focus({ preventScroll: true }));
+	});
+	function restoreFocus() {
+		if (focusReturned) return;
+		focusReturned = true;
+		const rail = document.querySelector<HTMLElement>('[data-player-bar]');
+		const target = returnToRail
+			? rail
+			: ((opener?.isConnected ? opener : null) ??
+				rail?.querySelector<HTMLElement>('[data-np-expand]') ??
+				rail);
+		target?.focus({ preventScroll: true });
+	}
+	// Fires while the outro is still on screen (the component is alive during the fly-out), so
+	// focus does not sit on <body> for 320 ms. onDestroy is the backstop for a route teardown.
+	$effect(() => {
+		if (!np.open) restoreFocus();
+	});
+	onDestroy(restoreFocus);
 	$effect(() => {
 		// Mounted without a fly (the intro only plays when the view itself opens), so no introend
 		// is coming. By the first frame Svelte has started the fly if there is one.
@@ -392,11 +420,7 @@
      (docs/UI-PERFORMANCE.md). -->
 {#snippet tabs()}
 	<div
-		class="flex min-h-0 flex-col {big
-			? 'flex-1'
-			: `w-full md:w-[22rem] xl:w-[26rem] ${stage ? 'border-l border-foreground/10 bg-background/55' : ''}`} {stage
-			? 'relative z-0'
-			: ''}"
+		class="flex min-h-0 flex-col {tabsCol} {stage ? 'relative z-0' : ''}"
 		data-np-keep
 	>
 		<Tabs.Root
@@ -466,16 +490,9 @@
 	</div>
 {/snippet}
 
-<!-- Fills the stage sheet: the page is covered, the spine and the floating player dock stay put.
-     So nothing here plays, pauses or seeks: the dock right underneath already does.
-     z-20 matches the highest a page uses for its own chrome (home's sticky mood chips) and wins the
-     tie on DOM order, since <main> is static and its z-indexes land in the same stacking context.
-     The queue/lyrics panels come later/higher inside the sheet, so they still paint above.
-     The view is `absolute inset-0`: the sheet clips it, so the spine and well offsets no longer
-     matter here. -->
-<!-- The player bar's chevron, E, Esc (and the new layout's collapse button) are the keyboard
-     equivalents of clicking the backdrop, so this stays a plain region rather than a control
-     wrapping the whole view. -->
+<!-- Rises below the deck and covers stage + rail inside the body row; the deck stays live above it.
+     Page chrome underneath is inert while it is up. Nothing here owns playback controls beyond
+     play/pause on the picture; the rail's transport stays mounted behind the view. -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div
 	transition:fly={{ y: '100%', duration: 320, easing: cubicOut }}
@@ -486,9 +503,10 @@
 	onpointerup={(e) => (releasedKeep = keeps(e.target))}
 	onclick={onBackdropClick}
 	data-np-view
-	class="absolute inset-0 z-20 flex overflow-hidden inert:bg-background {video.hole
+	tabindex="-1"
+	class="absolute inset-0 z-20 flex overflow-hidden outline-none inert:bg-background {video.hole
 		? ''
-		: 'bg-background'} {stage ? '' : 'justify-center px-4 py-4 sm:px-6 sm:py-6 lg:px-10'} {inset}"
+		: 'bg-background'} {stage ? '' : 'justify-center px-4 py-4 sm:px-6 sm:py-6 lg:px-10'}"
 >
 	<!-- The ambient light (Settings > Video): the video's colours spilling into the view around it. Not
 	     under theater mode, which covers this view. -->
@@ -541,7 +559,7 @@
 				<div class="grid h-10 shrink-0 grid-cols-[1fr_auto_1fr] items-center">
 					<button
 						type="button"
-						onclick={() => (np.open = false)}
+						onclick={() => closePlayerView()}
 						class="flex size-9 cursor-pointer items-center justify-center justify-self-start rounded-full text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
 						aria-label={t('player.minimize_player')}
 						title={t('player.minimize_player')}
@@ -551,7 +569,7 @@
 					<!-- The user's choice, not what is on screen: "Video" stays picked while the
 					     picture is still loading, and the artwork stands in until it arrives. -->
 					{#if canSwitch()}
-						<div class="flex rounded-full bg-foreground/[0.07] p-1" role="group" data-np-keep>
+						<div class="relative lg-glass lg-glass-clear flex rounded-full p-1" role="group" data-np-keep>
 							{@render mode(false, t('player.song'))}
 							{@render mode(true, t('player.video'))}
 						</div>
@@ -700,7 +718,7 @@
 				</div>
 			</section>
 		{/if}
-		{#if tabbed}{@render tabs()}{/if}
+		{#if tabbed || big}{@render tabs()}{/if}
 	{:else}
 		<!-- === Original layout ===
 		     The artwork itself, blurred to a wash, is the background: same trick as HomeHero, and it
@@ -810,7 +828,7 @@
 					</div>
 				</div>
 			{/if}
-			{#if tabbed}{@render tabs()}{/if}
+			{#if tabbed || big}{@render tabs()}{/if}
 		</div>
 	{/if}
 </div>

@@ -157,14 +157,6 @@ pub enum SourceKind {
 }
 
 impl SourceKind {
-    fn as_str(self) -> &'static str {
-        match self {
-            Self::Streamed => "streamed",
-            Self::Local => "local",
-            Self::Downloaded => "downloaded",
-        }
-    }
-
     fn parse(s: &str) -> Option<Self> {
         match s.trim().to_ascii_lowercase().as_str() {
             "streamed" => Some(Self::Streamed),
@@ -623,15 +615,10 @@ pub fn sort_pool(items: &mut [PoolSong], sort: SmartSort, seed: u64) {
             items.sort_by_cached_key(|p| (p.song.title.to_lowercase(), p.song.video_id.clone()))
         }
         SmartSort::Artist => items.sort_by_cached_key(|p| {
-            (
-                p.song.artists.to_lowercase(),
-                p.song.title.to_lowercase(),
-                p.song.video_id.clone(),
-            )
+            (p.song.artists.to_lowercase(), p.song.title.to_lowercase(), p.song.video_id.clone())
         }),
-        SmartSort::Random => items.sort_by_cached_key(|p| {
-            (seeded_hash(seed, &p.song.video_id), p.song.video_id.clone())
-        }),
+        SmartSort::Random => items
+            .sort_by_cached_key(|p| (seeded_hash(seed, &p.song.video_id), p.song.video_id.clone())),
     }
 }
 
@@ -644,7 +631,8 @@ pub fn select(
     seed: u64,
     now: i64,
 ) -> Vec<SongItem> {
-    let mut matched: Vec<PoolSong> = pool.iter().filter(|p| matches(p, rules, now)).cloned().collect();
+    let mut matched: Vec<PoolSong> =
+        pool.iter().filter(|p| matches(p, rules, now)).cloned().collect();
     sort_pool(&mut matched, sort, seed);
     if let Some(limit) = limit {
         matched.truncate(limit);
@@ -889,7 +877,8 @@ impl CoOccurrence {
     /// The artist's co-occurrence neighbours, strongest first, as display names.
     pub fn neighbors(&self, key: &str) -> Vec<String> {
         let Some(links) = self.counts.get(key) else { return Vec::new() };
-        let mut list: Vec<(&String, &u32)> = links.iter().filter(|(k, _)| k.as_str() != key).collect();
+        let mut list: Vec<(&String, &u32)> =
+            links.iter().filter(|(k, _)| k.as_str() != key).collect();
         list.sort_by(|a, b| b.1.cmp(a.1).then(a.0.cmp(b.0)));
         list.into_iter()
             .map(|(k, _)| self.names.get(k).cloned().unwrap_or_else(|| k.clone()))
@@ -1008,7 +997,7 @@ fn weighted_sample(
     let mut out = Vec::with_capacity(MIX_SIZE.min(remaining.len()));
     while out.len() < MIX_SIZE && !remaining.is_empty() {
         let total: f64 = remaining.iter().map(|(_, w)| *w).sum();
-        if !(total > 0.0) || !total.is_finite() {
+        if !total.is_finite() || total <= 0.0 {
             break;
         }
         // 53 random bits scaled into [0, total)
@@ -1245,7 +1234,11 @@ mod tests {
     #[test]
     fn duration_range_only() {
         let p = demo();
-        assert!(eval_condition(&c("duration", "between", json!({"min": 180, "max": 300})), &p, NOW));
+        assert!(eval_condition(
+            &c("duration", "between", json!({"min": 180, "max": 300})),
+            &p,
+            NOW
+        ));
         assert!(eval_condition(&c("duration", "inRange", json!([243, 243])), &p, NOW));
         assert!(!eval_condition(&c("duration", "between", json!([0, 200])), &p, NOW));
         assert!(!eval_condition(&c("duration", "atLeast", json!(60)), &p, NOW));
@@ -1298,7 +1291,11 @@ mod tests {
         assert!(eval_condition(&c("firstPlayedYear", "atMost", json!(2025)), &p, NOW));
         assert!(!eval_condition(&c("firstPlayedYear", "atLeast", json!(2026)), &p, NOW));
         assert!(eval_condition(&c("firstPlayedYear", "between", json!([2024, 2026])), &p, NOW));
-        assert!(!eval_condition(&c("firstPlayedYear", "inRange", json!(["2026", "2030"])), &p, NOW));
+        assert!(!eval_condition(
+            &c("firstPlayedYear", "inRange", json!(["2026", "2030"])),
+            &p,
+            NOW
+        ));
         // never played has no first year: fails every op
         let mut never = demo();
         never.first_year = 0;
@@ -1427,10 +1424,7 @@ mod tests {
     fn rules_json_round_trips_and_ignores_unknown_shape_details() {
         let r = rules(
             MatchMode::Any,
-            vec![
-                c("title", "contains", json!("night")),
-                c("lastPlayed", "never", Value::Null),
-            ],
+            vec![c("title", "contains", json!("night")), c("lastPlayed", "never", Value::Null)],
         );
         let out = r.to_json();
         let back = SmartRules::from_json(&out);
@@ -1448,7 +1442,8 @@ mod tests {
         assert!(matches(&demo(), &d, NOW));
 
         // missing fields take defaults
-        let minimal = SmartRules::from_json(r#"{"conditions":[{"field":"plays","op":"atLeast","value":2}]}"#);
+        let minimal =
+            SmartRules::from_json(r#"{"conditions":[{"field":"plays","op":"atLeast","value":2}]}"#);
         assert_eq!(minimal.version, 1);
         assert_eq!(minimal.match_mode, MatchMode::All);
         assert_eq!(minimal.conditions.len(), 1);
@@ -1462,7 +1457,7 @@ mod tests {
         assert_eq!(future.version, RULES_VERSION);
         assert_eq!(future.match_mode, MatchMode::Any);
         assert_eq!(future.conditions[0].field, "title");
-        assert_eq!(future.to_json().contains("\"version\":1"), true);
+        assert!(future.to_json().contains("\"version\":1"));
 
         // garbage becomes the empty rule set
         for junk in ["", "not json", "[]", "{\"match\":\"sometimes\"}", "{\"conditions\":7}"] {
@@ -1594,7 +1589,13 @@ mod tests {
                 "INSERT INTO offline_tracks(video_id, path, song_json, itag, quality, bytes,
                  duration_secs, downloaded_at, verified_at, status, error)
                  VALUES (?1, ?2, ?3, 0, 'high', 0, ?4, ?5, NULL, 'ready', NULL)",
-                rusqlite::params![song.video_id, format!("C:/dl/{}.webm", song.video_id), json, dur, at],
+                rusqlite::params![
+                    song.video_id,
+                    format!("C:/dl/{}.webm", song.video_id),
+                    json,
+                    dur,
+                    at
+                ],
             )
             .map(drop)
         })
@@ -1610,7 +1611,13 @@ mod tests {
     fn build_pool_merges_sources_dedupes_and_attaches_aggregates() {
         let db = db();
         // local track
-        db.put_local_tracks(&[local_track("C:/music/a.mp3", "Local One", "Local Artist", 1999, 210)]);
+        db.put_local_tracks(&[local_track(
+            "C:/music/a.mp3",
+            "Local One",
+            "Local Artist",
+            1999,
+            210,
+        )]);
         // downloaded stream
         let mut dl = yt("dl1", "Downloaded One", &[("Dee", Some("UCdl"))], "DL Album");
         dl.year = Some("2018".into());
@@ -1632,17 +1639,26 @@ mod tests {
         dl_play.title = "Downloaded One (Live)".into();
         listen(&db, &dl_play, NOW - 1000, 10);
         // local track that was played: stays Local with its tag year, gets totals
-        let local_song = local::to_song(&local_track("C:/music/a.mp3", "Local One", "Local Artist", 1999, 210));
+        let local_song =
+            local::to_song(&local_track("C:/music/a.mp3", "Local One", "Local Artist", 1999, 210));
         listen(&db, &local_song, NOW - 900, 20);
         // a song only in a local playlist snapshot
         let snap = yt("pl1", "Playlist Only", &[("Pee", Some("UCpl"))], "PL Album");
         let pid = db.create_local_playlist("Mix", NOW - 10).unwrap();
-        db.add_local_playlist_tracks(pid, &[("pl1".into(), serde_json::to_string(&snap).unwrap())], NOW)
-            .unwrap();
+        db.add_local_playlist_tracks(
+            pid,
+            &[("pl1".into(), serde_json::to_string(&snap).unwrap())],
+            NOW,
+        )
+        .unwrap();
         // another snapshot of a downloaded id: stays Downloaded
         let pid2 = db.create_local_playlist("Mix2", NOW - 9).unwrap();
-        db.add_local_playlist_tracks(pid2, &[("dl1".into(), serde_json::to_string(&dl).unwrap())], NOW)
-            .unwrap();
+        db.add_local_playlist_tracks(
+            pid2,
+            &[("dl1".into(), serde_json::to_string(&dl).unwrap())],
+            NOW,
+        )
+        .unwrap();
 
         let pool = build_pool(&db);
         let by_id: HashMap<&str, &PoolSong> =
@@ -1757,7 +1773,10 @@ mod tests {
         // pinned first, then most recently updated
         let listed = list(&db);
         // Pinned rows come first regardless of update time (SQL: pinned DESC, updated_at DESC, id DESC).
-        assert_eq!(listed.iter().map(|d| d.name.as_str()).collect::<Vec<_>>(), vec!["Late Night 2", "Big"]);
+        assert_eq!(
+            listed.iter().map(|d| d.name.as_str()).collect::<Vec<_>>(),
+            vec!["Late Night 2", "Big"]
+        );
 
         // deleting
         delete(&db, big.id).unwrap();
@@ -1846,7 +1865,8 @@ mod tests {
         // cards carry the count and face
         let cards = cards(&db, NOW);
         assert_eq!(cards.len(), 2);
-        let m83_card = cards.iter().find(|c| c.id == format!("{SMART_PLAYLIST_PREFIX}{}", dto.id)).unwrap();
+        let m83_card =
+            cards.iter().find(|c| c.id == format!("{SMART_PLAYLIST_PREFIX}{}", dto.id)).unwrap();
         assert_eq!(m83_card.title, "M83 Most");
         assert_eq!(m83_card.subtitle.as_deref(), Some("2 songs"));
         assert_eq!(m83_card.kind, "playlist");
@@ -2073,7 +2093,8 @@ mod tests {
         for i in 0..8 {
             let name = format!("Artist{i}");
             let id = format!("id{i}");
-            let s = yt(&format!("m{i}"), &format!("Track {i}"), &[(&name, Some(id.as_str()))], "Al");
+            let s =
+                yt(&format!("m{i}"), &format!("Track {i}"), &[(&name, Some(id.as_str()))], "Al");
             listen(&db, &s, NOW - 500 - i, 60);
         }
         // a song with no artist credit never becomes a candidate

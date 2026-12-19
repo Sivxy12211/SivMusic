@@ -80,7 +80,7 @@ impl SavedSchedule {
     fn is_due(&self, now: i64) -> bool {
         // Interval changes use the previous successful run as their anchor.
         self.schedule.enabled
-            && self.last_success.is_none_or(|last| {
+            && self.last_success.map_or(true, |last| {
                 now < last
                     || now.saturating_sub(last) >= i64::from(self.schedule.interval_hours) * 3_600
             })

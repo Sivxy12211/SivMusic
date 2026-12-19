@@ -118,6 +118,7 @@
 		"generic_title": "Midagi läks valesti"
 	},
 	"nav": {
+		"integrations": "Integrations",
 		"home": "Avaleht",
 		"search": "Otsing",
 		"library": "Kogu",

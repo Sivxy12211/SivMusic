@@ -256,10 +256,7 @@ pub async fn eq_get(state: St<'_>) -> Result<player::EqSettings, String> {
 
 /// Apply and persist a new equalizer curve. Returns the curve the player accepted.
 #[tauri::command]
-pub async fn eq_set(
-    state: St<'_>,
-    eq: player::EqSettings,
-) -> Result<player::EqSettings, String> {
+pub async fn eq_set(state: St<'_>, eq: player::EqSettings) -> Result<player::EqSettings, String> {
     state.eq_set(eq)
 }
 
@@ -643,7 +640,12 @@ pub async fn set_setting(
             let handle = app.clone();
             let (tx, rx) = tokio::sync::oneshot::channel();
             app.run_on_main_thread(move || {
-                let res = if on { crate::overlay::open(&handle) } else { crate::overlay::close(&handle); Ok(()) };
+                let res = if on {
+                    crate::overlay::open(&handle)
+                } else {
+                    crate::overlay::close(&handle);
+                    Ok(())
+                };
                 let _ = tx.send(res);
             })
             .map_err(|e| e.to_string())?;
@@ -3104,9 +3106,7 @@ pub async fn spotify_sync_state(state: St<'_>) -> Result<crate::spotify_sync::Sy
 
 /// Run the Authorization Code + PKCE flow in the system browser and save the tokens.
 #[tauri::command]
-pub async fn spotify_sync_connect(
-    state: St<'_>,
-) -> Result<crate::spotify_sync::SyncState, String> {
+pub async fn spotify_sync_connect(state: St<'_>) -> Result<crate::spotify_sync::SyncState, String> {
     crate::spotify_sync::connect(&state).await
 }
 
@@ -3200,10 +3200,7 @@ async fn scan_local(state: &Arc<AppState>) -> Result<crate::local::LocalLibrary,
 type Ls<'a> = State<'a, Arc<crate::local::LocalService>>;
 
 fn emit_local_changed(app: &tauri::AppHandle, removed: &[String], reload: bool) {
-    let _ = app.emit(
-        "local-changed",
-        serde_json::json!({ "removed": removed, "reload": reload }),
-    );
+    let _ = app.emit("local-changed", serde_json::json!({ "removed": removed, "reload": reload }));
 }
 
 /// Turn filesystem watching on or off for one watched folder, and answer the library as it now
@@ -3250,9 +3247,7 @@ pub async fn local_edit_tags(
 }
 
 #[tauri::command]
-pub async fn local_find_duplicates(
-    ls: Ls<'_>,
-) -> Result<crate::local::DuplicateReport, String> {
+pub async fn local_find_duplicates(ls: Ls<'_>) -> Result<crate::local::DuplicateReport, String> {
     let svc = ls.inner().clone();
     tauri::async_runtime::spawn_blocking(move || svc.find_duplicates())
         .await
@@ -3283,16 +3278,12 @@ pub async fn local_remove_from_library(
 
 /// Move tracks to the Recycle Bin (or the platform trash) and drop their rows.
 #[tauri::command]
-pub async fn local_trash_files(
-    state: St<'_>,
-    paths: Vec<String>,
-) -> Result<Vec<String>, String> {
+pub async fn local_trash_files(state: St<'_>, paths: Vec<String>) -> Result<Vec<String>, String> {
     let db = state.db.clone();
-    let removed = tauri::async_runtime::spawn_blocking(move || {
-        crate::local::trash_files(&db, &paths)
-    })
-    .await
-    .map_err(|e| e.to_string())??;
+    let removed =
+        tauri::async_runtime::spawn_blocking(move || crate::local::trash_files(&db, &paths))
+            .await
+            .map_err(|e| e.to_string())??;
     emit_local_changed(&state.app, &removed, false);
     Ok(removed)
 }
@@ -3717,7 +3708,10 @@ pub async fn sivmusic_rename(
 /// The song's live revision on the service now (`None`: no live lyric), for keeping a draft on top
 /// of a newer version.
 #[tauri::command]
-pub async fn sivmusic_live_revision(state: St<'_>, video_id: String) -> Result<Option<i64>, String> {
+pub async fn sivmusic_live_revision(
+    state: St<'_>,
+    video_id: String,
+) -> Result<Option<i64>, String> {
     crate::sivmusic::live_revision(&crate::lyrics::filed_id(&state, &video_id)).await
 }
 
@@ -4456,11 +4450,9 @@ pub async fn karaoke_model_download(
     let engine = engine.inner().clone();
     let state = state.inner().clone();
     tauri::async_runtime::spawn(async move {
-        if mgr.download(&app, id).await.is_ok() {
-            if engine.is_enabled() && engine.model() == id {
-                engine.wake();
-                state.karaoke_repush_wants().await;
-            }
+        if mgr.download(&app, id).await.is_ok() && engine.is_enabled() && engine.model() == id {
+            engine.wake();
+            state.karaoke_repush_wants().await;
         }
     });
     Ok(())

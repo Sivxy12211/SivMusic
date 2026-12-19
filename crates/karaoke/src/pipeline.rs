@@ -7,6 +7,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
+/// Streaming output callback: receives `(first_frame, left, right)` for each finalized stretch.
+pub type Emit<'a> = Option<&'a mut dyn FnMut(usize, &[f32], &[f32])>;
+
 pub trait Separator {
     /// The primary stem for `mix`. Work starts at `first_frame` (see
     /// [`MdxModel::separate_cancellable`]), and `emit` gets each stretch as soon as it is final.
@@ -16,7 +19,7 @@ pub trait Separator {
         first_frame: usize,
         cancel: &AtomicBool,
         progress: &mut dyn FnMut(usize, usize),
-        emit: Option<&mut dyn FnMut(usize, &[f32], &[f32])>,
+        emit: Emit<'_>,
     ) -> Result<[Vec<f32>; 2]>;
 }
 
@@ -27,7 +30,7 @@ impl Separator for MdxModel {
         first_frame: usize,
         cancel: &AtomicBool,
         progress: &mut dyn FnMut(usize, usize),
-        emit: Option<&mut dyn FnMut(usize, &[f32], &[f32])>,
+        emit: Emit<'_>,
     ) -> Result<[Vec<f32>; 2]> {
         let overlap = self.params().uvr_overlap();
         self.separate_cancellable(mix, overlap, false, first_frame, cancel, progress, emit)
@@ -240,8 +243,7 @@ pub fn prepare_instrumental_with_limit(
             sink.write(at, sl, sr);
         }
     };
-    let emit: Option<&mut dyn FnMut(usize, &[f32], &[f32])> =
-        if streaming { Some(&mut to_stream) } else { None };
+    let emit: Emit<'_> = if streaming { Some(&mut to_stream) } else { None };
     let [mut sep_l, mut sep_r] =
         separator.separate_pcm([&left, &right], first_frame, cancel, progress, emit)?;
     if primary_stem == PrimaryStem::Vocals {
@@ -320,7 +322,7 @@ mod tests {
             _first_frame: usize,
             _cancel: &AtomicBool,
             progress: &mut dyn FnMut(usize, usize),
-            emit: Option<&mut dyn FnMut(usize, &[f32], &[f32])>,
+            emit: Emit<'_>,
         ) -> Result<[Vec<f32>; 2]> {
             self.calls += 1;
             progress(1, 1);

@@ -232,6 +232,7 @@
 		"generic_title": "എന്തോ പിശക് സംഭവിച്ചു"
 	},
 	"nav": {
+		"integrations": "Integrations",
 		"home": "ഹോം",
 		"search": "തിരയുക",
 		"library": "ലൈബ്രറി",

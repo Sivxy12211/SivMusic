@@ -50,9 +50,11 @@ fn pcm(mpv: &Mpv, output: &Path) {
 }
 
 fn samples(path: &Path) -> Vec<f64> {
-    std::fs::read(path)
-        .unwrap()
-        .chunks_exact(4)
+    let bytes = std::fs::read(path).unwrap();
+    bytes
+        .as_chunks::<4>()
+        .0
+        .iter()
         .map(|s| i16::from_le_bytes([s[0], s[1]]) as f64 / 32768.0)
         .collect()
 }

@@ -1017,7 +1017,7 @@ async fn lrclib_search(req: &LyricsRequest) -> Result<Option<LrclibTrack>, reqwe
     let mut hit = lrclib_search_by(req, &fields).await?;
     let title = search_title(&req.title);
     if hit.as_ref().is_some_and(LrclibTrack::has_synced)
-        || req.duration.is_none_or(|d| d <= 0.0)
+        || req.duration.map_or(true, |d| d <= 0.0)
         || title.is_empty()
     {
         return Ok(hit);
@@ -1079,7 +1079,7 @@ async fn lrclib_search_by(
         }
         if t.has_synced() {
             let d = dist(&t);
-            if best_synced.as_ref().is_none_or(|(bd, _)| d < *bd) {
+            if best_synced.as_ref().map_or(true, |(bd, _)| d < *bd) {
                 best_synced = Some((d, t));
             }
         } else if best_plain.is_none() {
@@ -1402,7 +1402,8 @@ async fn sivmusic_fetch(
                 v if v.is_empty() => id.to_owned(),
                 v => v,
             };
-            let lyrics = sivmusic_to_lyrics(answer).map(|l| Lyrics { sivmusic_id: Some(filed), ..l });
+            let lyrics =
+                sivmusic_to_lyrics(answer).map(|l| Lyrics { sivmusic_id: Some(filed), ..l });
             Ok(lyrics.map_or(Fresh::Gone, Fresh::New))
         }
     }
@@ -2970,7 +2971,10 @@ mod tests {
         );
         assert!(matches!(sivmusic_fetch("TTTTTTTTTTT", &name("205"), None).await, Ok(Fresh::Gone)));
         assert!(matches!(sivmusic_fetch("TTTTTTTTTTT", &[], None).await, Ok(Fresh::Gone)));
-        assert!(matches!(sivmusic_fetch("DDDDDDDDDDD", &[], Some(revision)).await, Ok(Fresh::Same)));
+        assert!(matches!(
+            sivmusic_fetch("DDDDDDDDDDD", &[], Some(revision)).await,
+            Ok(Fresh::Same)
+        ));
         assert!(matches!(
             sivmusic_fetch("DDDDDDDDDDD", &[], Some(revision - 1)).await,
             Ok(Fresh::New(_))

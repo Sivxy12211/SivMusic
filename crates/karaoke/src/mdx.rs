@@ -1,4 +1,5 @@
 use crate::device::DevicePref;
+use crate::pipeline::Emit;
 use crate::runtime::RuntimeReady;
 use crate::stft::Stft;
 use realfft::num_complex::Complex32;
@@ -308,7 +309,7 @@ impl MdxModel {
         first_frame: usize,
         cancel: &std::sync::atomic::AtomicBool,
         mut progress: impl FnMut(usize, usize),
-        mut emit: Option<&mut dyn FnMut(usize, &[f32], &[f32])>,
+        mut emit: Emit<'_>,
     ) -> anyhow::Result<[Vec<f32>; 2]> {
         let n_fft = self.params.n_fft;
         let hop = self.params.hop;
@@ -566,8 +567,8 @@ mod tests {
                 for k in (first..chunks.len()).chain(0..first) {
                     done[k] = true;
                     for (a, b) in newly_final(&chunks, &done, k) {
-                        for f in a..b {
-                            seen[f] += 1;
+                        for (f, slot) in seen.iter_mut().enumerate().take(b).skip(a) {
+                            *slot += 1;
                             if f % 97 == 0 {
                                 let covered_by_unfinished = chunks
                                     .iter()

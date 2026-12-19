@@ -7,6 +7,7 @@
 	import type { BrowseItem } from '$lib/api';
 	import { getCached, putCached } from '$lib/pagecache';
 	import { reveal } from '$lib/reveal.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import { t } from '$lib/i18n.svelte';
 
 	let items = $state<BrowseItem[]>([]);
@@ -53,7 +54,9 @@
 </script>
 
 <div class="p-6">
-	<h1 class="mb-6 font-heading text-2xl font-bold">{title}</h1>
+	<div class="mb-6">
+		<PageHeader {title} />
+	</div>
 	{#if loading}
 		<div class="card-grid">
 			{#each Array(12) as _, i (i)}

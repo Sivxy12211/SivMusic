@@ -19,6 +19,7 @@
 	import { tagOf } from '$lib/stats';
 	import { stripColumns } from '$lib/wrapped';
 	import { ui } from '$lib/player.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 
 	const tag = $derived(tagOf(currentLocale.id));
 	const num = $derived(new Intl.NumberFormat(tag));
@@ -46,15 +47,13 @@
 </script>
 
 <div class="p-6">
-	<header class="mb-6 flex items-start gap-4">
-		<div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary/12 text-primary">
-			<HugeiconsIcon icon={Chart02Icon} class="h-7 w-7" strokeWidth={1.8} />
-		</div>
-		<div class="min-w-0">
-			<h1 class="font-heading text-2xl font-bold tracking-tight">{t('wrapped.hub_title')}</h1>
-			<p class="mt-0.5 max-w-prose text-sm text-muted-foreground">{t('wrapped.hub_lead')}</p>
-		</div>
-	</header>
+	<div class="mb-6">
+		<PageHeader title={t('wrapped.hub_title')}>
+			{#snippet meta()}
+				{t('wrapped.hub_lead')}
+			{/snippet}
+		</PageHeader>
+	</div>
 
 	{#if error}
 		<div class="flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">

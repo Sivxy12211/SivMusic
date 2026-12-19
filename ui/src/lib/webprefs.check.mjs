@@ -4,7 +4,8 @@
 //
 // Prints "ok" and exits 0, or throws on the first broken invariant. The list is a copy of keys the
 // app writes elsewhere, so the thing worth checking is that every one of them is still written
-// there: a renamed key would otherwise drop out of every backup without a word. The list is read
+// there: a renamed key would otherwise drop out of every backup without a word. `sidebar_collapsed`
+// is kept read-only for older backups now that the rail owns its own width (no writer expected). The list is read
 // out of the source as text rather than imported, so this runs on a Node that cannot load a `.ts`.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -30,7 +31,10 @@ function sources(dir) {
 }
 const files = sources(join(here, '..')).map((path) => readFileSync(path, 'utf8'));
 
+const legacy = new Set(['sidebar_collapsed']);
+
 for (const key of keys) {
+	if (legacy.has(key)) continue;
 	const quoted = [`'${key}'`, `"${key}"`, `\`${key}\``];
 	if (!files.some((text) => quoted.some((q) => text.includes(q)))) {
 		throw new Error(`FAIL: nothing writes ${key}, so a backup would never carry it`);

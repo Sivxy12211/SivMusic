@@ -68,6 +68,7 @@
 		"restore": "Geri al"
 	},
 	"nav": {
+		"integrations": "Integrations",
 		"home": "Ana Sayfa",
 		"search": "Arama",
 		"library": "Kitaplık",

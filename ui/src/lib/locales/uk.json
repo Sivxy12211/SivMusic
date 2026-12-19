@@ -68,6 +68,7 @@
 		"restore": "Відновити"
 	},
 	"nav": {
+		"integrations": "Integrations",
 		"home": "Головна",
 		"search": "Пошук",
 		"library": "Бібліотека",

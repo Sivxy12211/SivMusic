@@ -135,7 +135,9 @@ pub(crate) fn norm_path_key(path: &str) -> String {
         s = format!("//{rest}");
     } else if let Some(rest) = s.strip_prefix("//?/") {
         s = rest.to_string();
-    } else if let Some(rest) = s.strip_prefix("\\\\?\\UNC\\").or_else(|| s.strip_prefix("\\\\?\\unc\\")) {
+    } else if let Some(rest) =
+        s.strip_prefix("\\\\?\\UNC\\").or_else(|| s.strip_prefix("\\\\?\\unc\\"))
+    {
         s = format!("//{rest}");
     } else if let Some(rest) = s.strip_prefix("\\\\?\\") {
         s = rest.to_string();
@@ -223,10 +225,7 @@ fn ignored_paths(db: &Db) -> HashSet<String> {
 fn set_ignored(db: &Db, keys: &HashSet<String>) {
     let mut list: Vec<&String> = keys.iter().collect();
     list.sort();
-    db.set_setting(
-        IGNORED_SETTING,
-        &serde_json::to_string(&list).unwrap_or_else(|_| "[]".into()),
-    );
+    db.set_setting(IGNORED_SETTING, &serde_json::to_string(&list).unwrap_or_else(|_| "[]".into()));
 }
 
 fn folder_reachable(path: &str, overrides: Option<&HashMap<String, bool>>) -> bool {
@@ -354,18 +353,24 @@ pub fn scan(db: &Db, covers_dir: &Path) -> LocalLibrary {
             m.last_scanned_at = Some(now);
             meta_dirty = true;
         }
-        walk(root, 0, &mut seen_dirs, &mut |file| {
-            let path = file.to_string_lossy().to_string();
-            if ignored.contains(&norm_path_key(&path)) {
-                return;
-            }
-            let mtime = mtime_of(file);
-            found.insert(path.clone());
-            if !reparse && known.get(&path) == Some(&mtime) {
-                return; // unchanged since the last scan
-            }
-            fresh.push(read_track(file, &path, mtime, covers_dir));
-        }, &mut problems);
+        walk(
+            root,
+            0,
+            &mut seen_dirs,
+            &mut |file| {
+                let path = file.to_string_lossy().to_string();
+                if ignored.contains(&norm_path_key(&path)) {
+                    return;
+                }
+                let mtime = mtime_of(file);
+                found.insert(path.clone());
+                if !reparse && known.get(&path) == Some(&mtime) {
+                    return; // unchanged since the last scan
+                }
+                fresh.push(read_track(file, &path, mtime, covers_dir));
+            },
+            &mut problems,
+        );
     }
     if meta_dirty {
         set_folder_meta(db, &meta);
@@ -488,11 +493,8 @@ fn read_track(file: &Path, path: &str, mtime: i64, covers_dir: &Path) -> LocalTr
     let tagged = lofty::probe::Probe::open(file).ok().and_then(|p| p.read().ok());
     let duration_secs =
         tagged.as_ref().map(|t| t.properties().duration().as_secs() as i64).unwrap_or(0);
-    let bitrate = tagged
-        .as_ref()
-        .and_then(|t| t.properties().audio_bitrate())
-        .map(i64::from)
-        .unwrap_or(0);
+    let bitrate =
+        tagged.as_ref().and_then(|t| t.properties().audio_bitrate()).map(i64::from).unwrap_or(0);
     let size_bytes = std::fs::metadata(file).map(|m| m.len() as i64).unwrap_or(0);
     let tag = tagged.as_ref().and_then(|t| t.primary_tag().or_else(|| t.first_tag()));
     let str_tag = |get: fn(&lofty::tag::Tag) -> Option<std::borrow::Cow<'_, str>>| {
@@ -775,7 +777,7 @@ fn albums_of(tracks: &[LocalTrack]) -> Vec<BrowseItem> {
             }
         })
         .collect();
-    albums.sort_by(|a, b| a.title.to_lowercase().cmp(&b.title.to_lowercase()));
+    albums.sort_by_key(|a| a.title.to_lowercase());
     albums
 }
 
@@ -827,7 +829,7 @@ fn artists_of(tracks: &[LocalTrack]) -> Vec<BrowseItem> {
             }
         })
         .collect();
-    artists.sort_by(|a, b| a.title.to_lowercase().cmp(&b.title.to_lowercase()));
+    artists.sort_by_key(|a| a.title.to_lowercase());
     artists
 }
 
@@ -886,7 +888,7 @@ fn page_of(title: Option<String>, artist: Option<String>, tracks: &[LocalTrack])
         )),
         description: None,
         thumbnail: tracks.iter().find_map(|t| t.cover.clone()),
-        items: songs_of(&tracks),
+        items: songs_of(tracks),
         continuation: None,
         explicit: false,
         // No YouTube playlist behind it: no radio to seed, nothing to save to the library, and
@@ -1087,18 +1089,18 @@ pub fn apply_tag_edit(
                 .as_deref()
                 .filter(|p| !p.is_empty())
                 .ok_or_else(|| "Pick an image file first.".to_string())?;
-            let meta = std::fs::metadata(src)
-                .map_err(|_| "That image file can't be read.".to_string())?;
+            let meta =
+                std::fs::metadata(src).map_err(|_| "That image file can't be read.".to_string())?;
             if meta.len() > MAX_COVER_BYTES {
                 return Err("That image is larger than 12 MB.".into());
             }
             let mut f = std::fs::File::open(src)
                 .map_err(|_| "That image file can't be read.".to_string())?;
             let mut bytes = Vec::new();
-            f.read_to_end(&mut bytes)
-                .map_err(|_| "That image file can't be read.".to_string())?;
-            let mut pic = Picture::from_reader(&mut Cursor::new(&bytes[..]))
-                .map_err(|_| "That file isn't a supported image (JPEG or PNG works best).".to_string())?;
+            f.read_to_end(&mut bytes).map_err(|_| "That image file can't be read.".to_string())?;
+            let mut pic = Picture::from_reader(&mut Cursor::new(&bytes[..])).map_err(|_| {
+                "That file isn't a supported image (JPEG or PNG works best).".to_string()
+            })?;
             pic.set_pic_type(PictureType::CoverFront);
             Some(pic)
         }
@@ -1404,6 +1406,7 @@ pub(crate) struct DebounceWindow {
 }
 
 impl DebounceWindow {
+    #[cfg(test)]
     pub(crate) fn pending(&self) -> bool {
         self.first.is_some()
     }
@@ -1422,6 +1425,7 @@ impl DebounceWindow {
         Some(due.saturating_duration_since(now))
     }
 
+    #[cfg(test)]
     pub(crate) fn due(&self, now: Instant) -> bool {
         self.wait_time(now).is_some_and(|d| d.is_zero())
     }
@@ -1551,7 +1555,8 @@ impl LocalService {
         tauri::async_runtime::spawn(async move {
             let state = this.state.clone();
             let covers = this.covers.clone();
-            let Ok(lib) = tauri::async_runtime::spawn_blocking(move || scan(&state.db, &covers)).await
+            let Ok(lib) =
+                tauri::async_runtime::spawn_blocking(move || scan(&state.db, &covers)).await
             else {
                 return;
             };
@@ -1631,8 +1636,8 @@ fn owned_audio_paths(db: &Db, paths: &[String], must_exist: bool) -> Vec<String>
 pub fn trash_paths(paths: &[String]) -> Result<(), String> {
     use windows::core::PCWSTR;
     use windows::Win32::UI::Shell::{
-        SHFileOperationW, SHFILEOPSTRUCTW, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI,
-        FOF_SILENT, FO_DELETE,
+        SHFileOperationW, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI, FOF_SILENT, FO_DELETE,
+        SHFILEOPSTRUCTW,
     };
     if paths.is_empty() {
         return Ok(());
@@ -1907,7 +1912,7 @@ fn insert_folder_count(node: &mut FolderNode, dirs: &[String], base: &Path) {
 }
 
 fn sort_folder_tree(nodes: &mut [FolderNode]) {
-    nodes.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    nodes.sort_by_key(|a| a.name.to_lowercase());
     for n in nodes.iter_mut() {
         sort_folder_tree(&mut n.children);
     }
@@ -1964,7 +1969,8 @@ fn folder_name(path: &str) -> String {
 /// A directory inside a watched root, presented as a playlist page: every track under it in disc /
 /// track / filename order. `encoded` is the percent-encoded path after `LOCALFOLDER:`.
 pub fn folder_page(db: &Db, encoded: &str) -> Result<PlaylistPage, String> {
-    let raw = urlencoding::decode(encoded).map_err(|_| "That folder link is malformed.".to_string())?;
+    let raw =
+        urlencoding::decode(encoded).map_err(|_| "That folder link is malformed.".to_string())?;
     let folder = raw.into_owned();
     let roots = folder_paths(db);
     if !roots.iter().any(|r| path_under(&folder, r)) {
@@ -2359,7 +2365,7 @@ mod tests {
         assert!(!lib.folders[0].auto_watch);
         assert!(lib.folders[1].auto_watch, "other folder keeps its default");
         add_folder(&db, "/music/rock".into()); // no-op, already covered
-        assert!(folder_meta(&db).get(&norm_path_key("/music")).is_some());
+        assert!(folder_meta(&db).contains_key(&norm_path_key("/music")));
         let mut ignored = ignored_paths(&db);
         ignored.insert(norm_path_key("/music/rock/a.mp3"));
         ignored.insert(norm_path_key("/other/b.mp3"));
@@ -2551,9 +2557,21 @@ mod tests {
             paths: vec![PathBuf::from(path)],
             attrs: Default::default(),
         };
-        assert!(event_is_relevant(&ev(notify::EventKind::Modify(notify::event::ModifyKind::Any), "C:\\m\\a.mp3")));
-        assert!(event_is_relevant(&ev(notify::EventKind::Create(notify::event::CreateKind::Folder), "C:\\m\\Sub")));
-        assert!(!event_is_relevant(&ev(notify::EventKind::Access(notify::event::AccessKind::Any), "C:\\m\\a.mp3")));
-        assert!(!event_is_relevant(&ev(notify::EventKind::Modify(notify::event::ModifyKind::Any), "C:\\m\\a.mp3.part")));
+        assert!(event_is_relevant(&ev(
+            notify::EventKind::Modify(notify::event::ModifyKind::Any),
+            "C:\\m\\a.mp3"
+        )));
+        assert!(event_is_relevant(&ev(
+            notify::EventKind::Create(notify::event::CreateKind::Folder),
+            "C:\\m\\Sub"
+        )));
+        assert!(!event_is_relevant(&ev(
+            notify::EventKind::Access(notify::event::AccessKind::Any),
+            "C:\\m\\a.mp3"
+        )));
+        assert!(!event_is_relevant(&ev(
+            notify::EventKind::Modify(notify::event::ModifyKind::Any),
+            "C:\\m\\a.mp3.part"
+        )));
     }
 }

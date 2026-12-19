@@ -483,12 +483,9 @@ fn top_decade(songs: &[TopSong]) -> Option<TopDecade> {
         row.0 += s.secs;
         row.1 += s.plays;
     }
-    decades
-        .into_iter()
-        .map(|(decade, (secs, plays))| TopDecade { decade, secs, plays })
-        .max_by(|a, b| {
-            a.secs.cmp(&b.secs).then(a.plays.cmp(&b.plays)).then(a.decade.cmp(&b.decade))
-        })
+    decades.into_iter().map(|(decade, (secs, plays))| TopDecade { decade, secs, plays }).max_by(
+        |a, b| a.secs.cmp(&b.secs).then(a.plays.cmp(&b.plays)).then(a.decade.cmp(&b.decade)),
+    )
 }
 
 fn days_in_year(year: i64) -> i64 {
@@ -542,15 +539,7 @@ pub fn wrapped_years(
             prev = Some(*doy);
             days[*doy as usize - 1] = 1;
         }
-        out.push(WrappedYear {
-            year,
-            secs,
-            plays,
-            active_days,
-            best_streak: best,
-            days,
-            current,
-        });
+        out.push(WrappedYear { year, secs, plays, active_days, best_streak: best, days, current });
     }
     out
 }
@@ -741,11 +730,17 @@ mod tests {
         assert_eq!((s.plays, s.secs, s.songs), (7, 1_400, 4));
         assert_eq!(s.prev_year_secs, 5_000);
         assert_eq!(
-            (s.first_song.as_ref().unwrap().song.video_id.as_str(), s.first_song.as_ref().unwrap().at),
+            (
+                s.first_song.as_ref().unwrap().song.video_id.as_str(),
+                s.first_song.as_ref().unwrap().at
+            ),
             ("b", 100)
         );
         assert_eq!(
-            (s.last_song.as_ref().unwrap().song.video_id.as_str(), s.last_song.as_ref().unwrap().at),
+            (
+                s.last_song.as_ref().unwrap().song.video_id.as_str(),
+                s.last_song.as_ref().unwrap().at
+            ),
             ("off", 1_500)
         );
         assert_eq!(s.new_songs, 3, "a, the local file and the download are new");
@@ -760,7 +755,10 @@ mod tests {
         assert!((s.top_artist_share - 600.0 / 1_400.0).abs() < 1e-9, "New A has 600 of 1400 s");
 
         let rep = s.repeat_day.expect("a repeat day");
-        assert_eq!((rep.date.as_str(), rep.song.video_id.as_str(), rep.plays), ("2026-02-02", "a", 3));
+        assert_eq!(
+            (rep.date.as_str(), rep.song.video_id.as_str(), rep.plays),
+            ("2026-02-02", "a", 3)
+        );
 
         let split = &s.source_split;
         assert_eq!((split.streamed.secs, split.streamed.plays), (1_000, 5));

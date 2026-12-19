@@ -680,11 +680,11 @@ mod tests {
         assert!(!text.contains("pinned"), "lyrics are not in the file");
         assert!(
             target
-                .with_conn(|c| Ok(c.query_row(
+                .with_conn(|c| c.query_row(
                     "SELECT lyrics FROM lyrics_cache WHERE video_id = 'local'",
                     [],
                     |r| r.get::<_, String>(0)
-                )?))
+                ))
                 .is_ok(),
             "a restore leaves this install's lyrics alone"
         );

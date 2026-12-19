@@ -14,11 +14,14 @@
 		Alert02Icon,
 		CloudOffIcon,
 		CheckmarkCircle02Icon,
-		Loading03Icon
+		Loading03Icon,
+		MoreHorizontalIcon,
+		Settings02Icon
 	} from '@hugeicons/core-free-icons';
 	import * as api from '$lib/api';
 	import type { OfflineJob, OfflineTrack, SongItem } from '$lib/api';
-	import { Button } from '$lib/components/ui/button';
+	import { Button, buttonVariants } from '$lib/components/ui/button';
+	import * as Popover from '$lib/components/ui/popover';
 	import * as Select from '$lib/components/ui/select';
 	import { Switch } from '$lib/components/ui/switch';
 	import TrackRow from '$lib/components/TrackRow.svelte';
@@ -63,6 +66,8 @@
 	let customValue = $state('');
 	let budgetError = $state('');
 	let budgetBusy = $state(false);
+	let settingsOpen = $state(false);
+	let moreOpen = $state(false);
 
 	const snapshot = $derived(offline.snapshot);
 	const quality = $derived(normalizeQuality(snapshot.quality));
@@ -211,7 +216,8 @@
 </script>
 
 <div class="p-6">
-	<!-- Hero: title, storage meter and the two playback/storage switches. -->
+	<!-- Hero card: title, subtitle, storage meter and the page's actions. The three download
+	     settings live in the gear popover; Clear all lives in the overflow menu. -->
 	<section class="relative mb-6 overflow-hidden rounded-2xl border bg-card">
 		<div
 			class="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_140%_at_0%_0%,color-mix(in_oklab,var(--primary)_16%,transparent),transparent_55%)]"
@@ -222,7 +228,7 @@
 			>
 				<HugeiconsIcon icon={Download01Icon} class="h-8 w-8" strokeWidth={1.8} />
 			</div>
-			<div class="min-w-0 flex-1">
+			<div class="min-w-0 flex-1 basis-72">
 				<h1 class="font-heading text-2xl font-bold tracking-tight">{t('downloads.title')}</h1>
 				<p class="mt-0.5 max-w-prose text-sm text-muted-foreground">{t('downloads.subtitle')}</p>
 
@@ -254,108 +260,140 @@
 						></div>
 					</div>
 				</div>
-
-				<div class="mt-3 flex flex-wrap items-center gap-2">
-					<Button class="gap-2 rounded-full" disabled={readyTracks.length === 0} onclick={() => playAt(readyTracks[0]?.videoId ?? '')}>
-						<HugeiconsIcon icon={PlayIcon} class="h-4 w-4" /> {t('common.play_all')}
-					</Button>
-					<Button variant="outline" class="gap-2 rounded-full" disabled={readyTracks.length === 0} onclick={shuffleAll}>
-						<HugeiconsIcon icon={ShuffleIcon} class="h-4 w-4" /> {t('common.shuffle_all')}
-					</Button>
-					{#if tracks.length > 0}
-						<Button
-							variant="ghost"
-							class="gap-2 rounded-full text-muted-foreground hover:text-destructive"
-							onclick={() => (confirmClear = true)}
-						>
-							<HugeiconsIcon icon={Delete02Icon} class="h-4 w-4" /> {t('downloads.clear_all')}
-						</Button>
-					{/if}
-				</div>
-			</div>
-		</div>
-
-		<!-- Controls strip: offline-only, quality, budget. -->
-		<div class="relative grid gap-px border-t bg-border sm:grid-cols-3">
-			<div class="flex items-center justify-between gap-3 bg-card px-5 py-3.5">
-				<div class="min-w-0">
-					<div class="flex items-center gap-1.5 text-sm font-medium">
-						<HugeiconsIcon icon={CloudOffIcon} class="h-4 w-4 text-primary" />
-						{t('downloads.settings_offline_title')}
-					</div>
-					<p class="mt-1 text-xs leading-relaxed text-muted-foreground">
-						{t('downloads.settings_offline_desc')}
-					</p>
-				</div>
-				<Switch
-					checked={snapshot.offlineOnly}
-					onCheckedChange={(v) => void setOfflineOnly(Boolean(v))}
-					aria-label={t('downloads.settings_offline_title')}
-				/>
 			</div>
 
-			<div class="bg-card px-5 py-3.5">
-				<div class="text-sm font-medium">{t('downloads.settings_quality_title')}</div>
-				<div class="mt-2 inline-flex rounded-lg border bg-muted/40 p-0.5" role="group" aria-label={t('downloads.settings_quality_title')}>
-					{#each [{ id: 'high', label: t('downloads.quality_short_high') }, { id: 'data_saver', label: t('downloads.quality_short_data_saver') }] as opt (opt.id)}
-						<button
-							class="rounded-md px-3 py-1 text-xs font-medium transition-colors {quality === opt.id
-								? 'bg-primary text-primary-foreground shadow-sm'
-								: 'text-muted-foreground hover:text-foreground'}"
-							aria-pressed={quality === opt.id}
-							onclick={() => void chooseQuality(opt.id as OfflineQualityValue)}
-						>
-							{opt.label}
-						</button>
-					{/each}
-				</div>
-			</div>
-
-			<div class="bg-card px-5 py-3.5">
-				<div class="text-sm font-medium">{t('downloads.settings_budget_title')}</div>
-				<Select.Root type="single" value={budgetValue} onValueChange={(v) => void chooseBudget(String(v))}>
-					<Select.Trigger class="mt-1.5 h-8 w-full max-w-56" aria-label={t('downloads.settings_budget_title')}>
-						<span class="flex-1 truncate text-left text-xs">{budgetLabel}</span>
-					</Select.Trigger>
-					<Select.Content>
-						{#each BUDGET_PRESETS as preset (preset)}
-							<Select.Item
-								value={preset}
-								label={preset === 'off' ? t('downloads.budget_off') : `${preset} GB`}
-							>
-								{preset === 'off' ? t('downloads.budget_off') : `${preset} GB`}
-							</Select.Item>
-						{/each}
-						<Select.Item value="custom" label={t('downloads.budget_custom')}>
-							{t('downloads.budget_custom')}
-						</Select.Item>
-					</Select.Content>
-				</Select.Root>
-				{#if customOpen}
-					<form
-						class="mt-2 flex items-start gap-1.5"
-						onsubmit={(e) => {
-							e.preventDefault();
-							void saveCustomBudget();
-						}}
+			<div class="flex shrink-0 flex-wrap items-center gap-2">
+				<Button class="gap-2 rounded-full" disabled={readyTracks.length === 0} onclick={() => playAt(readyTracks[0]?.videoId ?? '')}>
+					<HugeiconsIcon icon={PlayIcon} class="h-4 w-4" /> {t('common.play_all')}
+				</Button>
+				<Button
+					variant="outline"
+					size="icon-sm"
+					class="relative cursor-pointer rounded-full after:absolute after:-inset-1 after:content-['']"
+					disabled={readyTracks.length === 0}
+					onclick={shuffleAll}
+					aria-label={t('common.shuffle_all')}
+					title={t('common.shuffle_all')}
+				>
+					<HugeiconsIcon icon={ShuffleIcon} class="h-4 w-4" />
+				</Button>
+				<Popover.Root bind:open={settingsOpen}>
+					<Popover.Trigger
+						class="{buttonVariants({ variant: 'outline', size: 'icon-sm' })} relative cursor-pointer rounded-full after:absolute after:-inset-1 after:content-['']"
+						aria-label={t('nav.settings')}
+						title={t('nav.settings')}
 					>
-						<input
-							type="number"
-							min="0.1"
-							max="10000"
-							step="0.5"
-							bind:value={customValue}
-							placeholder={t('downloads.budget_gb_label')}
-							aria-label={t('downloads.budget_gb_label')}
-							class="h-8 w-24 rounded-md border bg-background px-2 text-xs tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring"
-						/>
-						<Button type="submit" variant="outline" size="sm" class="h-8" disabled={budgetBusy}>
-							{t('downloads.budget_save')}
-						</Button>
-					</form>
-					{#if budgetError}
-						<p class="mt-1 text-xs text-destructive" role="alert">{budgetError}</p>
-					{/if}
+						<span class="relative">
+							<HugeiconsIcon icon={Settings02Icon} class="size-4" />
+							{#if snapshot.offlineOnly}
+								<span class="absolute -right-0.5 -top-0.5 size-1.5 rounded-full bg-accent" aria-hidden="true"></span>
+							{/if}
+						</span>
+					</Popover.Trigger>
+					<Popover.Content side="bottom" align="end" sideOffset={6} class="w-[min(24rem,calc(100vw-4rem))] gap-4 p-4">
+						<div class="flex items-start justify-between gap-3">
+							<div class="min-w-0">
+								<div class="flex items-center gap-1.5 text-sm font-medium">
+									<HugeiconsIcon icon={CloudOffIcon} class="h-4 w-4 text-primary" />
+									{t('downloads.settings_offline_title')}
+								</div>
+								<p class="mt-1 text-xs leading-relaxed text-muted-foreground">
+									{t('downloads.settings_offline_desc')}
+								</p>
+							</div>
+							<Switch
+								checked={snapshot.offlineOnly}
+								onCheckedChange={(v) => void setOfflineOnly(Boolean(v))}
+								aria-label={t('downloads.settings_offline_title')}
+							/>
+						</div>
+
+						<div>
+							<div class="text-sm font-medium">{t('downloads.settings_quality_title')}</div>
+							<div class="mt-2 inline-flex rounded-lg border bg-muted/40 p-0.5" role="group" aria-label={t('downloads.settings_quality_title')}>
+								{#each [{ id: 'high', label: t('downloads.quality_short_high') }, { id: 'data_saver', label: t('downloads.quality_short_data_saver') }] as opt (opt.id)}
+									<button
+										class="rounded-md px-3 py-1 text-xs font-medium transition-colors {quality === opt.id
+											? 'bg-primary text-primary-foreground shadow-sm'
+											: 'text-muted-foreground hover:text-foreground'}"
+										aria-pressed={quality === opt.id}
+										onclick={() => void chooseQuality(opt.id as OfflineQualityValue)}
+									>
+										{opt.label}
+									</button>
+								{/each}
+							</div>
+						</div>
+
+						<div>
+							<div class="text-sm font-medium">{t('downloads.settings_budget_title')}</div>
+							<Select.Root type="single" value={budgetValue} onValueChange={(v) => void chooseBudget(String(v))}>
+								<Select.Trigger class="mt-1.5 h-8 w-full max-w-56" aria-label={t('downloads.settings_budget_title')}>
+									<span class="flex-1 truncate text-left text-xs">{budgetLabel}</span>
+								</Select.Trigger>
+								<Select.Content>
+									{#each BUDGET_PRESETS as preset (preset)}
+										<Select.Item
+											value={preset}
+											label={preset === 'off' ? t('downloads.budget_off') : `${preset} GB`}
+										>
+											{preset === 'off' ? t('downloads.budget_off') : `${preset} GB`}
+										</Select.Item>
+									{/each}
+									<Select.Item value="custom" label={t('downloads.budget_custom')}>
+										{t('downloads.budget_custom')}
+									</Select.Item>
+								</Select.Content>
+							</Select.Root>
+							{#if customOpen}
+								<form
+									class="mt-2 flex items-start gap-1.5"
+									onsubmit={(e) => {
+										e.preventDefault();
+										void saveCustomBudget();
+									}}
+								>
+									<input
+										type="number"
+										min="0.1"
+										max="10000"
+										step="0.5"
+										bind:value={customValue}
+										placeholder={t('downloads.budget_gb_label')}
+										aria-label={t('downloads.budget_gb_label')}
+										class="h-8 w-24 rounded-md border bg-background px-2 text-xs tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring"
+									/>
+									<Button type="submit" variant="outline" size="sm" class="h-8" disabled={budgetBusy}>
+										{t('downloads.budget_save')}
+									</Button>
+								</form>
+								{#if budgetError}
+									<p class="mt-1 text-xs text-destructive" role="alert">{budgetError}</p>
+								{/if}
+							{/if}
+						</div>
+					</Popover.Content>
+				</Popover.Root>
+				{#if tracks.length > 0}
+					<Popover.Root bind:open={moreOpen}>
+						<Popover.Trigger
+							class="{buttonVariants({ variant: 'outline', size: 'icon-sm' })} relative cursor-pointer rounded-full after:absolute after:-inset-1 after:content-['']"
+							aria-label={t('a11y.more_options')}
+						>
+							<HugeiconsIcon icon={MoreHorizontalIcon} class="size-4" />
+						</Popover.Trigger>
+						<Popover.Content side="bottom" align="end" sideOffset={6} class="w-auto min-w-48 gap-0.5 p-1">
+							<button
+								class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-destructive transition hover:bg-muted"
+								onclick={() => {
+									moreOpen = false;
+									confirmClear = true;
+								}}
+							>
+								<HugeiconsIcon icon={Delete02Icon} class="h-4 w-4" /> {t('downloads.clear_all')}
+							</button>
+						</Popover.Content>
+					</Popover.Root>
 				{/if}
 			</div>
 		</div>

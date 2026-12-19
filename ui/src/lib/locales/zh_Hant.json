@@ -92,6 +92,7 @@
 		"restore": "恢復"
 	},
 	"nav": {
+		"integrations": "Integrations",
 		"home": "首頁",
 		"search": "搜尋",
 		"library": "收藏庫",

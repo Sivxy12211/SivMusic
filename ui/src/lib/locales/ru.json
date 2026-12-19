@@ -68,6 +68,7 @@
 		"restore": "Восстановить"
 	},
 	"nav": {
+		"integrations": "Integrations",
 		"home": "Главная",
 		"search": "Поиск",
 		"library": "Медиатека",

@@ -92,6 +92,7 @@
 		"restore": "복원"
 	},
 	"nav": {
+		"integrations": "Integrations",
 		"home": "홈",
 		"search": "검색",
 		"library": "보관함",

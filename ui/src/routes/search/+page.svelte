@@ -25,6 +25,7 @@
 	} from '@hugeicons/core-free-icons';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import ErrorState from '$lib/components/ErrorState.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import MediaCard from '$lib/components/MediaCard.svelte';
 	import MediaCardSkeleton from '$lib/components/MediaCardSkeleton.svelte';
 	import SearchSuggest from '$lib/components/SearchSuggest.svelte';
@@ -414,7 +415,9 @@
 		<div class="absolute inset-0 bg-gradient-to-b from-transparent to-background"></div>
 	</div>
 
-	<h1 class="px-6 pt-10 font-heading text-4xl font-bold tracking-tight">{t('common.search')}</h1>
+	<div class="px-6 pt-10">
+		<PageHeader title={t('common.search')} />
+	</div>
 
 	<div class="h-px" {@attach stickWatch}></div>
 	<div

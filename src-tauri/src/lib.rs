@@ -24,7 +24,6 @@ mod karaoke;
 mod karaoke_model;
 mod karaoke_runtime;
 mod lastfm;
-mod sivmusic;
 mod listenbrainz;
 mod listentogether;
 mod local;
@@ -47,6 +46,7 @@ mod preview;
 mod providers;
 mod romanize;
 mod session;
+mod sivmusic;
 mod smart;
 mod spotify;
 mod spotify_sync;
@@ -1999,10 +1999,7 @@ fn only_ui<R: tauri::Runtime>(
     handler: impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync + 'static,
 ) -> impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync + 'static {
     move |invoke| {
-        if matches!(
-            invoke.message.webview_ref().label(),
-            "main" | mini::LABEL | overlay::LABEL
-        ) {
+        if matches!(invoke.message.webview_ref().label(), "main" | mini::LABEL | overlay::LABEL) {
             return handler(invoke);
         }
         invoke.resolver.reject("not allowed from this webview");

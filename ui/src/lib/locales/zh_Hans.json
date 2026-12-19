@@ -102,6 +102,7 @@
 		"generic_title": "出了点问题"
 	},
 	"nav": {
+		"integrations": "Integrations",
 		"home": "首页",
 		"search": "搜索",
 		"library": "音乐库",

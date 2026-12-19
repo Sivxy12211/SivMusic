@@ -55,7 +55,31 @@ export const playback = $state({
  * "play this" path already goes through this module. The open has to happen at the click: a
  * gapless advance looks exactly like a user play from the `now-playing` event alone.
  */
-export const np = $state({ open: false, tab: 'queue' as 'queue' | 'lyrics' | 'comments' });
+export type RailMode = 'now' | 'lyrics' | 'queue' | 'comments';
+export const np = $state({
+	open: false,
+	tab: 'queue' as 'queue' | 'lyrics' | 'comments',
+	mode: 'now' as RailMode
+});
+
+/** Lit mode toggle in the rail header: same mode turns it off (back to Now). */
+export function setRailMode(mode: Exclude<RailMode, 'now'>) {
+	np.mode = np.mode === mode ? 'now' : mode;
+	if (np.mode !== 'now') np.tab = np.mode;
+}
+
+/** Expand the full Now Playing view. Opening from a rail mode lands on that tab; from Now it keeps `np.tab` (the last used tab). Guarded so nothing opens with nothing playing. */
+export function openPlayerView() {
+	if (!playback.now) return;
+	np.tab = np.mode !== 'now' ? np.mode : np.tab;
+	np.open = true;
+}
+
+/** Closing the full view writes the active tab back to the rail body. */
+export function closePlayerView() {
+	np.open = false;
+	np.mode = np.tab;
+}
 
 /** Which views are fully over the routed page: set once a view's fly or fade in is done, cleared
  *  when its way out starts. While either holds, the layout takes the page out of rendering. */
@@ -383,7 +407,11 @@ export function forgetVideoUrl(videoId: string) {
 
 /** No-op when the user has turned the auto-open off (#64): playback starts, the view stays put. */
 export const openPlayer = () => {
-	if (appearance.openPlayerOnPlay) np.open = true;
+	if (!appearance.openPlayerOnPlay) return;
+	// Auto-open follows the same rule as the ⤢ button: a lit rail mode lands on that tab, Now on
+	// the last-used tab. Runs before `playback.now` arrives, so it opens the flag without the guard.
+	np.tab = np.mode !== 'now' ? np.mode : np.tab;
+	np.open = true;
 };
 
 /** Play one track (a search row, a song card, a shelf), and show it. */
@@ -1656,11 +1684,7 @@ export const ui = $state({
 	webRecovery: null as WebRecovery | null,
 	// Bumped by `refreshView`. The root layout keys the page on it alongside `auth.epoch`, so a
 	// refresh remounts the current route the same way a sign-in does.
-	epoch: 0,
-	// Manual sidebar collapse, lg and up (below that the rail is already collapsed by the
-	// breakpoint). Here rather than in Sidebar because the now-playing view and the fullscreen
-	// lyrics panel are overlays that offset themselves by the sidebar's width.
-	sidebarCollapsed: browser && localStorage.getItem('sidebar_collapsed') === '1'
+	epoch: 0
 });
 
 // One promise chain, so the hold and release calls reach Rust in the order they were decided.
@@ -1704,11 +1728,6 @@ export function openChannelPicker(required = false) {
 	ui.channelPickerRequired = required;
 	ui.channelIdentities = [];
 	ui.channelPickerOpen = true;
-}
-
-export function toggleSidebar() {
-	ui.sidebarCollapsed = !ui.sidebarCollapsed;
-	setWebPref('sidebar_collapsed', ui.sidebarCollapsed ? '1' : '0');
 }
 
 export type Toast = { msg: string; kind: 'info' | 'success' | 'error'; action?: ToastAction };

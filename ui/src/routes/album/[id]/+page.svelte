@@ -4,8 +4,7 @@
     import { HugeiconsIcon } from "@hugeicons/svelte";
     import {
         PlayIcon,
-        MoreVerticalIcon,
-        ArrowDown01Icon,
+        MoreHorizontalIcon,
         PlayListAddIcon,
         Radio02Icon,
         ArrowUpNarrowWideIcon,
@@ -16,16 +15,19 @@
         BookmarkCheck02Icon,
         Download01Icon,
         CheckmarkCircle02Icon,
+        UserListIcon,
+        CursorMagicSelection04Icon,
     } from "@hugeicons/core-free-icons";
     import TrackRow from "$lib/components/TrackRow.svelte";
     import TrackColumns, { chosen } from "$lib/components/TrackColumns.svelte";
     import { availableColumns, fitColumns } from "$lib/trackcolumns";
     import TrackSelectionBar from "$lib/components/TrackSelectionBar.svelte";
-    import TrackSelectButton from "$lib/components/TrackSelectButton.svelte";
     import { trackSelection } from "$lib/selection.svelte";
     import TrackFilter, {
         filterTracks,
     } from "$lib/components/TrackFilter.svelte";
+    import * as Popover from "$lib/components/ui/popover";
+    import { buttonVariants } from "$lib/components/ui/button";
     import SivMusicLoader from "$lib/components/SivMusicLoader.svelte";
     import Shelf from "$lib/components/Shelf.svelte";
     import ErrorState from "$lib/components/ErrorState.svelte";
@@ -53,7 +55,6 @@
     } from "$lib/player.svelte";
     import { getCached, putCached } from "$lib/pagecache";
     import { thumb } from "$lib/thumb";
-    import { anchorMenu, fitMenu, NO_ANCHOR, toBody } from "$lib/menu";
     import { t } from "$lib/i18n.svelte";
     import { canDownload } from "$lib/offline";
     import { downloadSongs, isDownloaded } from "$lib/offline.svelte";
@@ -62,13 +63,12 @@
     let loading = $state(true);
     let error = $state<string | null>(null);
     let expanded = $state(false);
-    // ⋯ options menu, `fixed` and anchored under the button so the header can't clip it.
+    // ⋯ options menu (Popover).
     let menuOpen = $state(false);
-    let anchor = $state(NO_ANCHOR);
 
-    function openMenu(e: MouseEvent) {
-        anchor = anchorMenu(e);
-        menuOpen = true;
+    function run(action: () => void) {
+        menuOpen = false;
+        action();
     }
     // Header filter box: matches title / artist / album.
     let query = $state("");
@@ -250,9 +250,15 @@
 </script>
 
 {#if loading}
-    <div class="flex h-full items-center justify-center"><SivMusicLoader /></div>
+    <div class="p-6">
+        <h1 class="font-heading text-2xl font-bold tracking-tight">{t("common.album_singular")}</h1>
+        <div class="flex h-64 items-center justify-center"><SivMusicLoader /></div>
+    </div>
 {:else if error}
-    <div class="p-6"><ErrorState message={error} onRetry={() => load(id)} /></div>
+    <div class="p-6">
+        <h1 class="font-heading text-2xl font-bold tracking-tight">{t("common.album_singular")}</h1>
+        <ErrorState message={error} onRetry={() => load(id)} />
+    </div>
 {:else if album}
     <!-- Header with the blurred album cover as a hero backdrop -->
     <div class="content-in relative overflow-hidden">
@@ -270,10 +276,6 @@
             <div
                 class="absolute inset-0 bg-gradient-to-t from-background via-background/75 to-background/40"
             ></div>
-        </div>
-
-        <div class="absolute right-6 top-6 z-10">
-            <TrackFilter bind:value={query} placeholder={t("common.search_this_album")} />
         </div>
 
         <div class="relative flex flex-col gap-5 p-6 pt-10">
@@ -353,8 +355,12 @@
                 </div>
             {/if}
 
-            <!-- Controls -->
-            <div class="relative flex items-center gap-3">
+            <div class="absolute right-6 top-6 z-10">
+                <TrackFilter bind:value={query} placeholder={t("common.search_this_album")} />
+            </div>
+
+            <!-- Controls: Play primary, Shuffle icon, overflow. Everything else lives in ?. -->
+            <div class="relative flex flex-wrap items-center gap-3">
                 <button
                     class="flex cursor-pointer items-center gap-2 rounded-full text-foreground bg-primary px-6 py-2.5 text-sm font-semibold transition hover:opacity-90 disabled:opacity-50"
                     onclick={() => playAll(null)}
@@ -362,123 +368,69 @@
                 >
                     <HugeiconsIcon icon={PlayIcon} class="h-4 w-4" /> {t("player.play")}
                 </button>
-                <!-- Opens the Shuffle / Dynamic shuffle menu where dynamic is on offer; the chevron
-                     says so before the click. -->
                 <ShuffleMenu
                     dynamic={dynamicOffered}
                     active={shuffleMode}
                     onpick={shuffle}
                     label={t("common.shuffle")}
                     disabled={!album.items.length}
-                    class="flex cursor-pointer items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold transition hover:bg-accent/10 disabled:opacity-50"
+                    class="{buttonVariants({ variant: 'outline', size: 'icon-sm' })} relative cursor-pointer after:absolute after:-inset-1 after:content-['']"
                 >
                     <ShuffleMark dynamic={shuffleMode === "dynamic"} class="h-4 w-4" />
-                    {t("common.shuffle")}
-                    {#if dynamicOffered}
-                        <HugeiconsIcon icon={ArrowDown01Icon} class="-mr-1 h-3.5 w-3.5 text-muted-foreground" />
-                    {/if}
                 </ShuffleMenu>
-                <!-- Local albums are already in the Local tab; everything else is savable, signed
-                     in or not. -->
-                {#if !isLocal}
-                    <button
-                        class="flex cursor-pointer items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold transition hover:bg-accent/10 disabled:opacity-50"
-                        class:border-primary={inLibrary}
-                        class:text-primary={inLibrary}
-                        onclick={toggleLibrary}
-                        disabled={savingLibrary}
+                <Popover.Root bind:open={menuOpen}>
+                    <Popover.Trigger
+                        class="{buttonVariants({ variant: 'outline', size: 'icon-sm' })} relative cursor-pointer after:absolute after:-inset-1 after:content-['']"
+                        aria-label={t("a11y.more_options")}
                     >
-                        <!-- altIcon/showAlt, not a ternary: `icon` is read once at mount. -->
-                        <HugeiconsIcon
-                            icon={BookmarkAdd02Icon}
-                            altIcon={BookmarkCheck02Icon}
-                            showAlt={inLibrary}
-                            class="h-4 w-4"
-                        />
-                        {inLibrary ? t("library.in_library") : t("library.save_to_library")}
-                    </button>
-                {/if}
-                <TrackSelectButton
-                    {selection}
-                    class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition hover:bg-accent/10 hover:text-foreground"
-                />
-                {#if !isLocal}
-                    <button
-                        class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition hover:bg-accent/10 disabled:cursor-default disabled:opacity-50 {allTracksDownloaded
-                            ? 'border-primary text-primary'
-                            : 'text-muted-foreground hover:text-foreground'}"
-                        title={allTracksDownloaded
-                            ? t("downloads.album_downloaded")
-                            : t("downloads.album_pin")}
-                        aria-label={allTracksDownloaded
-                            ? t("downloads.album_downloaded")
-                            : t("downloads.album_pin")}
-                        disabled={!downloadableTracks.length}
-                        onclick={() => void downloadAlbum()}
-                    >
-                        {#if allTracksDownloaded}
-                            <HugeiconsIcon icon={CheckmarkCircle02Icon} class="h-5 w-5" />
-                        {:else}
-                            <HugeiconsIcon icon={Download01Icon} class="h-5 w-5" />
-                        {/if}
-                    </button>
-                {/if}
-                <button
-                    class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border text-muted-foreground transition hover:bg-accent/10 hover:text-foreground"
-                    onclick={openMenu}
-                    aria-label={t("a11y.more_options")}
-                >
-                    <HugeiconsIcon icon={MoreVerticalIcon} class="h-5 w-5" />
-                </button>
-
-                {#if menuOpen}
-                    <!-- Moved to <body>: the header clips its overflow, and a menu opened from the
-                         bottom of it would be cut off. -->
-                    <button
-                        class="fixed inset-0 z-40 cursor-default"
-                        onclick={() => (menuOpen = false)}
-                        oncontextmenu={(e) => {
-                            e.preventDefault();
-                            menuOpen = false;
-                        }}
-                        aria-label={t("a11y.close_menu")}
-                        {@attach toBody}
-                    ></button>
-                    <div
-                        class="fixed z-50 min-w-48 animate-in rounded-lg border bg-popover p-1 text-popover-foreground shadow-xl duration-150 fade-in-0 zoom-in-95"
-                        style={anchor.style}
-                        {@attach toBody}
-                        {@attach fitMenu(anchor)}
+                        <HugeiconsIcon icon={MoreHorizontalIcon} class="size-4" />
+                    </Popover.Trigger>
+                    <Popover.Content
+                        side="bottom"
+                        align="end"
+                        sideOffset={6}
+                        class="w-auto min-w-52 gap-0.5 p-1"
                     >
                         <button
                             class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent/10"
-                            onclick={() => queue(true)}
+                            onclick={() => run(() => queue(true))}
                         >
-                            <HugeiconsIcon
-                                icon={ArrowUpNarrowWideIcon}
-                                class="h-4 w-4"
-                            /> {t("player.play_next")}
+                            <HugeiconsIcon icon={ArrowUpNarrowWideIcon} class="h-4 w-4" />
+                            {t("player.play_next")}
                         </button>
                         <button
                             class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent/10"
-                            onclick={() => queue(false)}
+                            onclick={() => run(() => queue(false))}
                         >
-                            <HugeiconsIcon
-                                icon={ArrowDownWideNarrowIcon}
-                                class="h-4 w-4"
-                            /> {t("player.add_to_queue")}
+                            <HugeiconsIcon icon={ArrowDownWideNarrowIcon} class="h-4 w-4" />
+                            {t("player.add_to_queue")}
                         </button>
                         {#if !isLocal}
                             <button
                                 class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent/10 disabled:opacity-50"
+                                disabled={savingLibrary}
+                                onclick={() => run(() => void toggleLibrary())}
+                            >
+                                <HugeiconsIcon
+                                    icon={BookmarkAdd02Icon}
+                                    altIcon={BookmarkCheck02Icon}
+                                    showAlt={inLibrary}
+                                    class="h-4 w-4"
+                                />
+                                {inLibrary
+                                    ? t("library.remove_from_library")
+                                    : t("library.save_to_library")}
+                            </button>
+                            <button
+                                class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent/10 disabled:opacity-50"
                                 disabled={!downloadableTracks.length}
-                                onclick={() => {
-                                    menuOpen = false;
-                                    void downloadAlbum();
-                                }}
+                                onclick={() => run(() => void downloadAlbum())}
                             >
                                 {#if allTracksDownloaded}
-                                    <HugeiconsIcon icon={CheckmarkCircle02Icon} class="h-4 w-4 text-primary" />
+                                    <HugeiconsIcon
+                                        icon={CheckmarkCircle02Icon}
+                                        class="h-4 w-4 text-primary"
+                                    />
                                 {:else}
                                     <HugeiconsIcon icon={Download01Icon} class="h-4 w-4" />
                                 {/if}
@@ -487,57 +439,65 @@
                                     : t("downloads.album_pin")}
                             </button>
                         {/if}
-                        <!-- The album's audio playlist is what a radio seeds from; an album page
-                             without one (rare) has nothing to ask YouTube for. -->
                         {#if !isLocal && album.playlistId}
                             <button
                                 class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent/10"
-                                onclick={radio}
+                                onclick={() => run(radio)}
                             >
-                                <HugeiconsIcon
-                                    icon={Radio02Icon}
-                                    class="h-4 w-4"
-                                /> {t("player.start_radio")}
+                                <HugeiconsIcon icon={Radio02Icon} class="h-4 w-4" />
+                                {t("player.start_radio")}
                             </button>
                         {/if}
-                        <!-- A local album too: files can go in a playlist on this machine. -->
+                        {#if album.artistId}
+                            <button
+                                class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent/10"
+                                onclick={() =>
+                                    run(() => {
+                                        const artistId = album?.artistId;
+                                        if (artistId) {
+                                            goto(`/artist/${encodeURIComponent(artistId)}`);
+                                        }
+                                    })}
+                            >
+                                <HugeiconsIcon icon={UserListIcon} class="h-4 w-4" />
+                                {t("player.go_to_artist")}
+                            </button>
+                        {/if}
                         <button
                             class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent/10"
-                            onclick={saveToPlaylist}
+                            onclick={() => run(saveToPlaylist)}
                         >
-                            <HugeiconsIcon
-                                icon={PlayListAddIcon}
-                                class="h-4 w-4"
-                            /> {t("player.save_to_playlist")}
+                            <HugeiconsIcon icon={PlayListAddIcon} class="h-4 w-4" />
+                            {t("player.save_to_playlist")}
                         </button>
                         <button
                             class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent/10"
-                            onclick={() => {
-                                menuOpen = false;
-                                addPick(asItem());
-                            }}
+                            onclick={() => run(() => addPick(asItem()))}
                         >
-                            <HugeiconsIcon
-                                icon={DashboardSquare02Icon}
-                                class="h-4 w-4"
-                            /> {t("home.add_shortcut")}
+                            <HugeiconsIcon icon={DashboardSquare02Icon} class="h-4 w-4" />
+                            {t("home.add_shortcut")}
+                        </button>
+                        <button
+                            class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent/10"
+                            onclick={() =>
+                                run(() =>
+                                    selection.active ? selection.exit() : selection.enter(),
+                                )}
+                        >
+                            <HugeiconsIcon icon={CursorMagicSelection04Icon} class="h-4 w-4" />
+                            {selection.active ? t("selection.exit") : t("selection.enter")}
                         </button>
                         {#if !isLocal}
                             <button
                                 class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent/10"
-                                onclick={() => {
-                                    menuOpen = false;
-                                    openShare(asItem());
-                                }}
+                                onclick={() => run(() => openShare(asItem()))}
                             >
-                                <HugeiconsIcon
-                                    icon={Share08Icon}
-                                    class="h-4 w-4"
-                                /> {t("player.share")}
+                                <HugeiconsIcon icon={Share08Icon} class="h-4 w-4" />
+                                {t("player.share")}
                             </button>
                         {/if}
-                    </div>
-                {/if}
+                    </Popover.Content>
+                </Popover.Root>
             </div>
         </div>
     </div>

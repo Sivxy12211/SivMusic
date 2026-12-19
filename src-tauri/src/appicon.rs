@@ -92,7 +92,7 @@ pub fn scaled(img: &Image<'_>, w: u32, h: u32) -> Image<'static> {
                 }
             }
             let n = (y1 - y0) * (x1 - x0);
-            out.extend(rgb.map(|c| if alpha == 0 { 0 } else { (c / alpha) as u8 }));
+            out.extend(rgb.map(|c| c.checked_div(alpha).unwrap_or(0) as u8));
             out.push((alpha / n) as u8);
         }
     }

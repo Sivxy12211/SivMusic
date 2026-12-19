@@ -123,16 +123,16 @@ pub fn redact(text: &str) -> String {
         while let Some(rel) = out[from..].find(&needle) {
             let at = from + rel;
             let start = at + needle.len();
-            let boundary_ok = out[..at]
-                .chars()
-                .last()
-                .is_none_or(|c| !(c.is_ascii_alphanumeric() || c == '_'));
+            let boundary_ok =
+                out[..at].chars().last().map_or(true, |c| !(c.is_ascii_alphanumeric() || c == '_'));
             if !boundary_ok {
                 from = start;
                 continue;
             }
             let end = out[start..]
-                .find(|c: char| c == '&' || c.is_whitespace() || c == '"' || c == '\'' || c == ')' || c == ',')
+                .find(|c: char| {
+                    c == '&' || c.is_whitespace() || c == '"' || c == '\'' || c == ')' || c == ','
+                })
                 .map_or(out.len(), |i| start + i);
             if end > start {
                 out.replace_range(start..end, "***");
@@ -397,7 +397,9 @@ async fn refresh_tokens(
             auth.status = "connected".into();
             Ok(())
         }
-        Err(TokenErr::Spotify(code)) if code == "invalid_grant" || code == "unauthorized_client" => {
+        Err(TokenErr::Spotify(code))
+            if code == "invalid_grant" || code == "unauthorized_client" =>
+        {
             auth.status = "reconnect".into();
             Err("reconnect".into())
         }
@@ -593,10 +595,8 @@ fn str_at<'a>(v: &'a Value, ptr: &str) -> Option<&'a str> {
 fn playlist_from(v: &Value, user_id: &str) -> Option<SyncPlaylist> {
     let id = v.get("id").and_then(Value::as_str)?.to_owned();
     let owner_id = str_at(v, "/owner/id").unwrap_or_default();
-    let owner = str_at(v, "/owner/display_name")
-        .filter(|s| !s.is_empty())
-        .unwrap_or(owner_id)
-        .to_owned();
+    let owner =
+        str_at(v, "/owner/display_name").filter(|s| !s.is_empty()).unwrap_or(owner_id).to_owned();
     let cover = v
         .pointer("/images/0/url")
         .and_then(Value::as_str)
@@ -692,7 +692,8 @@ fn tracks_from_items(items: &[Value]) -> (Vec<SourceTrack>, usize) {
 async fn fetch_playlist(state: &AppState, id: &str) -> Result<(SyncPlaylist, SourceList), ApiErr> {
     let user_id = load_auth(state).map(|a| a.user_id).unwrap_or_default();
     let meta = api_get(state, &format!("{API}/playlists/{}", urlencoding::encode(id))).await?;
-    let info = playlist_from(&meta, &user_id).ok_or_else(|| ApiErr::Other("bad_response".into()))?;
+    let info =
+        playlist_from(&meta, &user_id).ok_or_else(|| ApiErr::Other("bad_response".into()))?;
     let mut items: Vec<Value> =
         meta.pointer("/tracks/items").and_then(Value::as_array).cloned().unwrap_or_default();
     let mut next: Option<String> =
@@ -832,6 +833,7 @@ fn progress() -> SyncProgress {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn view_from_parts(
     playlist_id: &str,
     kind: &str,
@@ -976,7 +978,7 @@ pub async fn sync_state(state: &AppState) -> SyncState {
 async fn profile(state: &AppState, token: &str) -> Result<(String, String), ApiErr> {
     let _ = state;
     let resp = http::client()
-        .get(&format!("{API}/me"))
+        .get(format!("{API}/me"))
         .bearer_auth(token)
         .header(USER_AGENT, UA)
         .timeout(Duration::from_secs(30))
@@ -1223,8 +1225,12 @@ async fn pass_inner(state: &Arc<AppState>, force: bool, only: Option<&str>) {
         .db
         .spotify_sync_rows()
         .into_iter()
-        .filter(|r| only.is_some_and(|id| r.spotify_playlist_id == id) || (only.is_none() && r.selected))
-        .filter(|r| force || only.is_some() || r.last_synced_at.is_none_or(|t| now - t >= AUTO_EVERY))
+        .filter(|r| {
+            only.is_some_and(|id| r.spotify_playlist_id == id) || (only.is_none() && r.selected)
+        })
+        .filter(|r| {
+            force || only.is_some() || r.last_synced_at.map_or(true, |t| now - t >= AUTO_EVERY)
+        })
         .collect();
     let total = due.len();
     for (i, row) in due.into_iter().enumerate() {
@@ -1308,7 +1314,15 @@ async fn pass_inner(state: &Arc<AppState>, force: bool, only: Option<&str>) {
             // The review holds the one import slot until the user creates or dismisses it.
             return;
         }
-        match crate::import::sync_apply(state, row.local_playlist_id.clone(), list, &url, row.mirror_removals).await {
+        match crate::import::sync_apply(
+            state,
+            row.local_playlist_id.clone(),
+            list,
+            &url,
+            row.mirror_removals,
+        )
+        .await
+        {
             Ok(_applied) => {
                 row.last_synced_at = Some(now_secs());
                 update_row(state, &mut row, "ok", None);
@@ -1398,14 +1412,20 @@ mod tests {
         let q: HashMap<_, _> = u.query_pairs().into_owned().collect();
         assert_eq!(q.get("response_type").map(String::as_str), Some("code"));
         assert_eq!(q.get("code_challenge_method").map(String::as_str), Some("S256"));
-        assert_eq!(q.get("redirect_uri").map(String::as_str), Some("http://127.0.0.1:8890/callback"));
+        assert_eq!(
+            q.get("redirect_uri").map(String::as_str),
+            Some("http://127.0.0.1:8890/callback")
+        );
         assert_eq!(q.get("scope").map(String::as_str), Some(SCOPES));
     }
 
     #[test]
     fn callback_parsing() {
         let cb = parse_callback("/callback?code=abc&state=xyz").unwrap();
-        assert_eq!(cb, Callback { code: Some("abc".into()), error: None, state: Some("xyz".into()) });
+        assert_eq!(
+            cb,
+            Callback { code: Some("abc".into()), error: None, state: Some("xyz".into()) }
+        );
         let denied = parse_callback("/callback?error=access_denied&state=s").unwrap();
         assert_eq!(denied.error.as_deref(), Some("access_denied"));
         assert!(parse_callback("/favicon.ico").is_none());
@@ -1446,7 +1466,10 @@ mod tests {
     }
 
     /// One-shot stand-in for accounts.spotify.com: answers `status` + `body` to one POST.
-    async fn token_server(status: &'static str, body: &'static str) -> (String, tokio::task::JoinHandle<String>) {
+    async fn token_server(
+        status: &'static str,
+        body: &'static str,
+    ) -> (String, tokio::task::JoinHandle<String>) {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
         let url = format!("http://{}/api/token", listener.local_addr().unwrap());
         let task = tokio::spawn(async move {
@@ -1494,7 +1517,11 @@ mod tests {
 
     #[tokio::test]
     async fn invalid_grant_flips_to_reconnect_and_keeps_the_record() {
-        let (url, _req) = token_server("400 Bad Request", r#"{"error":"invalid_grant","error_description":"Refresh token revoked"}"#).await;
+        let (url, _req) = token_server(
+            "400 Bad Request",
+            r#"{"error":"invalid_grant","error_description":"Refresh token revoked"}"#,
+        )
+        .await;
         let mut auth = Auth {
             access_token: "old".into(),
             refresh_token: "r1".into(),
@@ -1525,7 +1552,10 @@ mod tests {
         })
         .await
         .unwrap();
-        assert_eq!(items.iter().filter_map(|v| v.get("id").and_then(Value::as_str)).collect::<Vec<_>>(), ["a", "b", "c"]);
+        assert_eq!(
+            items.iter().filter_map(|v| v.get("id").and_then(Value::as_str)).collect::<Vec<_>>(),
+            ["a", "b", "c"]
+        );
         assert_eq!(*seen.lock().unwrap(), ["p1", "p2"]);
     }
 
@@ -1570,7 +1600,10 @@ mod tests {
         assert!(!out.contains("STATE99"), "{out}");
         assert!(!out.contains("BQabc.def"), "{out}");
         assert!(out.contains("Bearer ***"), "{out}");
-        assert_eq!(redact("refresh_token=r1&access_token=a1"), "refresh_token=***&access_token=***");
+        assert_eq!(
+            redact("refresh_token=r1&access_token=a1"),
+            "refresh_token=***&access_token=***"
+        );
         assert_eq!(redact("plain text state=abc"), "plain text state=***");
     }
 
@@ -1596,7 +1629,13 @@ mod tests {
             &Auth { display_name: "D".into(), status: "connected".into(), ..Default::default() },
         );
         let cache = CachedLists {
-            playlists: vec![SyncPlaylist { id: "p1".into(), name: "Road".into(), owner: "D".into(), owned: true, ..Default::default() }],
+            playlists: vec![SyncPlaylist {
+                id: "p1".into(),
+                name: "Road".into(),
+                owner: "D".into(),
+                owned: true,
+                ..Default::default()
+            }],
             liked_count: 4,
             liked_cover: None,
         };

@@ -94,7 +94,7 @@ impl Stft {
             c_in.copy_from_slice(spec_slice);
 
             c_in[0].im = 0.0;
-            if self.n_fft % 2 == 0 {
+            if self.n_fft.is_multiple_of(2) {
                 c_in[nyquist].im = 0.0;
             }
 

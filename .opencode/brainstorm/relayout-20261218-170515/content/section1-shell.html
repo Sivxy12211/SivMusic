@@ -1,0 +1,231 @@
+<style>
+.sv-win{position:relative;display:flex;flex-direction:column;width:100%;height:clamp(250px,33vw,370px);margin-top:.6rem;background:radial-gradient(110% 85% at 84% -12%,rgba(61,214,245,.14),transparent 55%),radial-gradient(95% 85% at 0% 112%,rgba(139,108,246,.18),transparent 58%),#070b12;border:1px solid rgba(255,255,255,.12);border-radius:14px;overflow:hidden;color:#e8eefb;font:10.5px/1.25 'Segoe UI',system-ui,sans-serif;box-shadow:0 16px 40px rgba(0,0,0,.45);font-variant-emoji:text;user-select:none}
+.sv-win *{box-sizing:border-box}
+.sv-win.compact{height:clamp(230px,28vw,300px)}
+.sv-row{display:flex;align-items:center;gap:5px}
+.sv-ico{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:6px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);font-size:9.5px;color:#b3bfd3;white-space:nowrap;flex:none}
+.sv-ico.plain{background:none;border-color:transparent;min-width:16px;height:16px;padding:0 3px}
+.sv-tab{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 8px;border-radius:7px;font-size:9.5px;color:#93a0b6;white-space:nowrap;flex:none}
+.sv-tab.on{background:rgba(61,214,245,.14);color:#c9f3ff;font-weight:600;box-shadow:inset 0 -2px 0 #3dd6f5}
+.sv-tab .chev{font-size:7.5px;opacity:.75}
+.sv-chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:9px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);color:#aab6cc;white-space:nowrap}
+.sv-chip.on{background:rgba(61,214,245,.15);border-color:rgba(61,214,245,.42);color:#c3f1ff}
+.sv-caps{font-size:7.8px;letter-spacing:.14em;text-transform:uppercase;color:#7c8ba3}
+.sv-txt{color:#8895ab}
+.sv-dim{color:#6f7c93}
+.sv-brand{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:11.5px;letter-spacing:.01em;flex:none}
+.sv-logo{width:15px;height:15px;border-radius:4.5px;background:linear-gradient(135deg,#3dd6f5,#8b6cf6);box-shadow:0 0 10px rgba(61,214,245,.45)}
+.sv-ob{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:11px}
+.sv-cover{position:relative;overflow:hidden;border-radius:10px;flex:none;background:linear-gradient(135deg,#3dd6f5 0%,#5b7cfa 42%,#a45cf5 78%,#f05ca8 100%)}
+.sv-cover::after{content:'';position:absolute;left:22%;top:20%;width:56%;height:56%;border-radius:50%;background:radial-gradient(circle at 36% 30%,rgba(255,255,255,.6),rgba(255,255,255,.06) 62%);box-shadow:0 0 0 7px rgba(5,11,22,.3)}
+.sv-win.sm .sv-cover::after{box-shadow:0 0 0 3px rgba(5,11,22,.3)}
+.sv-bar{flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.13);position:relative;min-width:24px}
+.sv-bar>i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,#3dd6f5,#8b6cf6)}
+.sv-bar>i::after{content:'';position:absolute;right:-3px;top:-2px;width:8px;height:8px;border-radius:50%;background:#e6fbff;box-shadow:0 0 7px rgba(61,214,245,.95)}
+.sv-play{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#3dd6f5,#8b6cf6);color:#05101c;font-size:9px;flex:none;box-shadow:0 0 14px rgba(91,140,250,.55)}
+.sv-tr{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;color:#c6d2e6;font-size:10.5px;flex:none}
+.sv-art{border-radius:8px;min-height:40px;display:flex;align-items:flex-end;padding:4px 6px;font-size:8.5px;font-weight:700;color:#05121e;letter-spacing:.02em}
+.sv-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.sv-col{display:flex;flex-direction:column;gap:5px;min-width:0}
+.sv-line{height:5px;border-radius:4px;background:rgba(255,255,255,.22)}
+.sv-line.dim{background:rgba(255,255,255,.11)}
+.sv-div{width:1px;height:15px;background:rgba(255,255,255,.12);flex:none;margin:0 2px}
+.sv-zone{position:absolute;font-size:7.5px;letter-spacing:.12em;text-transform:uppercase;color:rgba(160,180,210,.55);pointer-events:none}
+.sv-rl{display:grid;grid-template-columns:1fr 1fr;gap:.35rem 1.6rem;margin:.55rem 0 0;padding:0;list-style:none;font-size:.8rem;color:var(--text-secondary)}
+.sv-rl b{color:var(--text-primary);font-weight:600}
+.sv-rl .n{display:inline-block;min-width:1.25rem;color:var(--accent);font-weight:700}
+.sv-table{width:100%;border-collapse:collapse;font-size:.8rem;margin-top:.4rem;background:var(--bg-secondary);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.sv-table th,.sv-table td{text-align:left;padding:.4rem .65rem;border-bottom:1px solid var(--border);vertical-align:top;color:var(--text-secondary)}
+.sv-table th{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text-tertiary);background:var(--bg-tertiary)}
+.sv-table td:nth-child(2){color:var(--text-primary);font-weight:500}
+.sv-table tr:last-child td{border-bottom:none}
+.sv-key{display:inline-flex;align-items:center;gap:.3rem;background:var(--bg-tertiary);border:1px solid var(--border);border-radius:5px;padding:0 .35rem;font-size:.7rem;color:var(--text-secondary);font-weight:500}
+.sv-note{font-size:.82rem;color:var(--text-secondary);margin-top:.45rem}
+.sv-note b{color:var(--text-primary)}
+.sv-call{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:rgba(61,214,245,.18);border:1px solid rgba(61,214,245,.5);color:#9be9fc;font-size:8px;font-weight:700;margin-right:4px;vertical-align:1px}
+</style>
+
+<h2>Section 1 — Shell &amp; chrome placement</h2>
+<p class="subtitle">Option A · Deck &amp; Inspector. Only positions change — Aurora tokens, fonts, colors, radii and shadows are untouched. This screen shows where every piece of app chrome now lives.</p>
+
+<div class="label">Expanded rail — 1180 px and up (illustrated at 1440)</div>
+<div class="sv-win" role="img" aria-label="Option A shell at 1440 pixels: single-row command deck across the top, stage on the left, 320 pixel Now Playing inspector rail on the right">
+
+  <!-- COMMAND DECK -->
+  <div class="sv-row" style="padding:5px 8px;background:rgba(8,14,25,.86);border-bottom:1px solid rgba(255,255,255,.09);gap:4px;flex:none;">
+    <span class="sv-brand" style="margin-right:2px;"><span class="sv-logo"></span>SivMusic</span>
+    <span class="sv-div"></span>
+    <div class="sv-row" style="gap:1px;flex:none;">
+      <span class="sv-tab on">Home</span>
+      <span class="sv-tab">Search</span>
+      <span class="sv-tab">Library <span class="chev">▾</span></span>
+      <span class="sv-tab">More <span class="chev">▾</span></span>
+    </div>
+    <span class="sv-zone" style="position:static;margin-left:6px;">drag region</span>
+    <span style="flex:1;min-width:10px;"></span>
+    <span class="sv-zone" style="position:static;margin-right:2px;">deck right cluster</span>
+    <span class="sv-ico plain">◀</span><span class="sv-ico plain">▶</span><span class="sv-ico plain">↻</span>
+    <span class="sv-div"></span>
+    <span class="sv-ico">⛓ Integrations ▾</span>
+    <span class="sv-ico plain">☀</span>
+    <span class="sv-ico plain">⚙</span>
+    <span class="sv-ico plain" style="border-radius:50%;border:1px solid rgba(255,255,255,.14);padding:0 4px;">acct</span>
+    <span class="sv-ico plain">⧉</span>
+    <span class="sv-div"></span>
+    <span class="sv-ico">—</span><span class="sv-ico">▢</span><span class="sv-ico">✕</span>
+  </div>
+
+  <!-- BODY -->
+  <div style="display:flex;flex:1;min-height:0;gap:6px;padding:6px;">
+    <!-- STAGE -->
+    <div class="sv-ob" style="flex:1;min-width:0;padding:9px 11px;display:flex;flex-direction:column;gap:7px;border-radius:10px;overflow:hidden;position:relative;">
+      <span class="sv-zone" style="right:9px;top:8px;">stage sheet · flex-1</span>
+      <div class="sv-row" style="justify-content:space-between;padding-right:118px;">
+        <div><div style="font-size:13px;font-weight:700;line-height:1.1;">Home</div><div class="sv-txt" style="font-size:8.5px;margin-top:2px;">Greeting in the hero · no search field here</div></div>
+        <div class="sv-row"><span class="sv-chip">Edit Home</span><span class="sv-ico plain">⋮</span></div>
+      </div>
+      <div class="sv-col" style="flex:1;min-height:0;gap:5px;">
+        <div class="sv-row" style="justify-content:space-between;"><span class="sv-caps">Recent shelves</span><span class="sv-dim" style="font-size:7.5px;">scrolls here</span></div>
+        <div class="sv-grid" style="flex:1;min-height:0;">
+          <div class="sv-col"><div class="sv-art" style="background:linear-gradient(135deg,#1f8fd6,#3dd6f5);flex:1;">Shelf 1</div><div class="sv-line" style="width:78%"></div></div>
+          <div class="sv-col"><div class="sv-art" style="background:linear-gradient(135deg,#5b62f0,#9a5cf5);flex:1;">Shelf 2</div><div class="sv-line" style="width:64%"></div></div>
+          <div class="sv-col"><div class="sv-art" style="background:linear-gradient(135deg,#8b4bf0,#f05ca8);flex:1;">Shelf 3</div><div class="sv-line" style="width:70%"></div></div>
+          <div class="sv-col"><div class="sv-art" style="background:linear-gradient(135deg,#1fb5c9,#3df5c0);flex:1;">Shelf 4</div><div class="sv-line" style="width:58%"></div></div>
+          <div class="sv-col"><div class="sv-art" style="background:linear-gradient(135deg,#f0a13d,#f05c7a);flex:1;">Shelf 5</div><div class="sv-line" style="width:66%"></div></div>
+          <div class="sv-col"><div class="sv-art" style="background:linear-gradient(135deg,#3d6ef5,#4b3df0);flex:1;">Shelf 6</div><div class="sv-line" style="width:52%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INSPECTOR RAIL -->
+    <div class="sv-ob" style="width:23%;min-width:188px;max-width:232px;flex:none;background:rgba(10,17,30,.82);border-radius:10px;padding:7px 8px;display:flex;flex-direction:column;gap:6px;position:relative;">
+      <span class="sv-zone" style="right:8px;bottom:5px;">rail · 320 px</span>
+      <div class="sv-row" style="justify-content:space-between;">
+        <span class="sv-row" style="gap:5px;"><span class="sv-cover" style="width:15px;height:15px;border-radius:4px;"></span><span class="sv-caps">Now Playing</span></span>
+        <span class="sv-row" style="gap:2px;">
+          <span class="sv-ico plain" style="min-width:15px;height:15px;">♪</span>
+          <span class="sv-ico plain" style="min-width:15px;height:15px;">≡</span>
+          <span class="sv-ico plain" style="min-width:15px;height:15px;">❝</span>
+          <span class="sv-ico plain" style="min-width:15px;height:15px;">⤢</span>
+          <span class="sv-ico plain" style="min-width:15px;height:15px;">⋯</span>
+        </span>
+      </div>
+      <div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:5px;">
+        <div class="sv-cover" style="aspect-ratio:1;width:86%;max-height:100%;align-self:center;border-radius:9px;"></div>
+        <div class="sv-row" style="gap:5px;">
+          <div style="flex:1;min-width:0;"><div style="font-weight:600;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Midnight City</div><div class="sv-txt" style="font-size:8px;">M83</div></div>
+          <span class="sv-tr" style="width:14px;">♡</span><span class="sv-tr" style="width:14px;">⋮</span>
+        </div>
+      </div>
+      <div class="sv-row" style="gap:4px;"><span class="sv-dim" style="font-size:7.5px;">1:42</span><span class="sv-bar"><i style="width:42%"></i></span><span class="sv-dim" style="font-size:7.5px;">4:03</span></div>
+      <div class="sv-row" style="justify-content:center;gap:7px;">
+        <span class="sv-tr" style="font-size:9.5px;">⇄</span><span class="sv-tr">◁</span><span class="sv-play" style="width:22px;height:22px;font-size:8.5px;">▶</span><span class="sv-tr">▷</span><span class="sv-tr" style="font-size:9.5px;">↻</span>
+      </div>
+      <div class="sv-row" style="gap:4px;"><span class="sv-dim" style="font-size:8px;">🔊</span><span class="sv-bar" style="flex:1;"><i style="width:68%"></i></span><span class="sv-dim" style="font-size:7.5px;">68%</span></div>
+    </div>
+  </div>
+</div>
+<ul class="sv-rl">
+  <li><span class="n">1</span><b>Brand:</b> logo + wordmark, left edge · click = Home · drag handle</li>
+  <li><span class="n">2</span><b>Tabs:</b> Home · Search · Library ▾ · More ▾ — active tab gets a sliding underline</li>
+  <li><span class="n">3</span><b>Library ▾:</b> split control — link goes to Library, chevron opens Playlists popover</li>
+  <li><span class="n">4</span><b>More ▾:</b> Import · Downloads (badge) · Stats · Wrapped · Discord link; shows active page name when on one</li>
+  <li><span class="n">5</span><b>History:</b> Back · Forward · Refresh, identical behavior and disabled states</li>
+  <li><span class="n">6</span><b>Integrations ▾:</b> Paste link · Listen Together · Discord Rich Presence · Last.fm — one menu, status dots inside</li>
+  <li><span class="n">7</span><b>System cluster:</b> sun/moon theme · Settings gear · Account · Mini player · window controls</li>
+  <li><span class="n">8</span><b>Status chips</b> (only while active) sit left of the history group: import progress, offline-only</li>
+  <li><span class="n">9</span><b>Rail, top → bottom:</b> header (thumb, mode name, lyrics/queue/comments toggles, ⤢ expand, ⋯ theater/tempo) → mode body → seek → transport → volume</li>
+  <li><span class="n">10</span><b>Rail modes:</b> none active = big cover + track; active tab swaps the body to lyrics, queue or comments — transport stays pinned</li>
+</ul>
+
+<div class="label" style="margin-top:1.6rem;">Compact rail — 900 to 1179 px (window minimum is 900 px; labels shown in German to stress-test length)</div>
+<div class="sv-win sm compact" role="img" aria-label="Option A shell at 900 pixels: deck with icon-only Integrations trigger, slim 68 pixel right rail with cover, play and expand">
+  <div class="sv-row" style="padding:5px 7px;background:rgba(8,14,25,.86);border-bottom:1px solid rgba(255,255,255,.09);gap:3px;flex:none;">
+    <span class="sv-brand" style="font-size:10.5px;gap:4px;"><span class="sv-logo" style="width:13px;height:13px;"></span>SivMusic</span>
+    <span class="sv-div" style="margin:0 1px;"></span>
+    <span class="sv-tab on" style="padding:0 6px;height:18px;">Start</span>
+    <span class="sv-tab" style="padding:0 6px;height:18px;">Suchen</span>
+    <span class="sv-tab" style="padding:0 6px;height:18px;">Bibliothek <span class="chev">▾</span></span>
+    <span class="sv-tab" style="padding:0 6px;height:18px;">Mehr <span class="chev">▾</span></span>
+    <span style="flex:1;min-width:4px;"></span>
+    <span class="sv-ico plain" style="min-width:15px;height:15px;">◀</span><span class="sv-ico plain" style="min-width:15px;height:15px;">▶</span><span class="sv-ico plain" style="min-width:15px;height:15px;">↻</span>
+    <span class="sv-ico" style="min-width:16px;height:16px;padding:0 3px;">⛓▾</span>
+    <span class="sv-ico plain" style="min-width:15px;height:15px;">☀</span>
+    <span class="sv-ico plain" style="min-width:15px;height:15px;">⚙</span>
+    <span class="sv-ico plain" style="min-width:15px;height:15px;border-radius:50%;border:1px solid rgba(255,255,255,.14);padding:0 3px;">ac</span>
+    <span class="sv-ico plain" style="min-width:15px;height:15px;">⧉</span>
+    <span class="sv-div" style="margin:0 1px;"></span>
+    <span class="sv-ico" style="min-width:16px;height:16px;padding:0 4px;">—</span><span class="sv-ico" style="min-width:16px;height:16px;padding:0 4px;">▢</span><span class="sv-ico" style="min-width:16px;height:16px;padding:0 4px;">✕</span>
+  </div>
+  <div style="display:flex;flex:1;min-height:0;gap:5px;padding:5px;">
+    <div class="sv-ob" style="flex:1;min-width:0;padding:8px 10px;display:flex;flex-direction:column;gap:6px;border-radius:9px;overflow:hidden;">
+      <div class="sv-row" style="justify-content:space-between;">
+        <div><div style="font-size:12px;font-weight:700;line-height:1.1;">Library</div><div class="sv-txt" style="font-size:8px;margin-top:1px;">One primary action + ⋮ overflow</div></div>
+        <div class="sv-row"><span class="sv-chip on">＋ New playlist</span><span class="sv-ico plain">⋮</span></div>
+      </div>
+      <div class="sv-row" style="gap:3px;"><span class="sv-chip on">All</span><span class="sv-chip">Songs</span><span class="sv-chip">Albums</span><span class="sv-chip">Artists</span><span class="sv-chip">Playlists</span></div>
+      <div class="sv-grid" style="grid-template-columns:repeat(5,1fr);flex:1;min-height:0;gap:6px;">
+        <div class="sv-col"><div class="sv-art" style="background:linear-gradient(135deg,#1f8fd6,#3dd6f5);flex:1;">A</div><div class="sv-line" style="width:80%"></div></div>
+        <div class="sv-col"><div class="sv-art" style="background:linear-gradient(135deg,#5b62f0,#9a5cf5);flex:1;">B</div><div class="sv-line" style="width:66%"></div></div>
+        <div class="sv-col"><div class="sv-art" style="background:linear-gradient(135deg,#8b4bf0,#f05ca8);flex:1;">C</div><div class="sv-line" style="width:74%"></div></div>
+        <div class="sv-col"><div class="sv-art" style="background:linear-gradient(135deg,#1fb5c9,#3df5c0);flex:1;">D</div><div class="sv-line" style="width:60%"></div></div>
+        <div class="sv-col"><div class="sv-art" style="background:linear-gradient(135deg,#f0a13d,#f05c7a);flex:1;">E</div><div class="sv-line" style="width:70%"></div></div>
+      </div>
+    </div>
+    <div class="sv-ob" style="width:42px;flex:none;background:rgba(10,17,30,.82);border-radius:9px;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:7px;position:relative;">
+      <div class="sv-cover" style="width:28px;height:28px;border-radius:7px;"></div>
+      <span class="sv-play" style="width:20px;height:20px;font-size:8px;">▶</span>
+      <span class="sv-ico plain" style="font-size:11px;">⤢</span>
+      <span style="flex:1;"></span>
+      <span class="sv-ico plain" style="font-size:11px;">♡</span>
+      <span class="sv-zone" style="position:static;writing-mode:vertical-rl;transform:rotate(180deg);font-size:6.5px;margin-bottom:2px;">68 px</span>
+    </div>
+  </div>
+</div>
+<p class="sv-note"><b>Under 1180 px:</b> rail folds to a 68 px strip (cover → open Now Playing, play/pause, ⤢ expand). Integrations trigger drops its text label; tab labels stay. Brand wordmark hides only if a locale overflows at 900 px (logo mark remains). No nav item ever disappears into a hamburger — the 4 tabs stay, secondary pages are already behind More ▾. Stage keeps 100% of what the rail frees.</p>
+
+<div class="label" style="margin-top:1.6rem;">Where every old control goes</div>
+<table class="sv-table">
+  <thead><tr><th>Old home</th><th>Control</th><th>New home</th></tr></thead>
+  <tbody>
+    <tr><td>Sidebar header</td><td>Logo + SivMusic wordmark</td><td>Deck far left — click goes Home, rest of the bar drags the window</td></tr>
+    <tr><td>Sidebar nav</td><td>Home · Search · Library</td><td>Deck tabs, with animated underline indicator</td></tr>
+    <tr><td>Sidebar nav</td><td>Import · Downloads · Stats · Wrapped</td><td>More ▾ menu; badge dot on the trigger for busy/failed downloads; trigger shows the page name while inside</td></tr>
+    <tr><td>Sidebar playlists</td><td>Playlist rows, hover play, ⋯ menu, pins, + New playlist, + Smart playlist</td><td>Library ▾ popover beside the Library tab (same rows, same actions) + Library page Playlists view</td></tr>
+    <tr><td>Sidebar</td><td>Spotify import progress pill</td><td>Status chip in the deck's right cluster while an import runs</td></tr>
+    <tr><td>Sidebar footer</td><td>Sun / moon theme toggle</td><td>Deck right cluster, next to Settings</td></tr>
+    <tr><td>Sidebar footer</td><td>Settings gear</td><td>Deck right cluster</td></tr>
+    <tr><td>Sidebar footer</td><td>Discord community link</td><td>More ▾ menu, footer row</td></tr>
+    <tr><td>Sidebar footer</td><td>Collapse sidebar toggle</td><td>Removed — the rail collapses and expands on its own at the 1180 px breakpoint</td></tr>
+    <tr><td>Titlebar left</td><td>Back · Forward · Refresh</td><td>Deck right cluster, leftmost group (same disabled rules)</td></tr>
+    <tr><td>Titlebar right</td><td>Account menu</td><td>Deck right cluster, unchanged menu</td></tr>
+    <tr><td>Titlebar right</td><td>Paste link · Listen Together · Discord presence · Last.fm scrobbler</td><td>One Integrations ▾ menu; connected/active state shown inside the menu and as a dot on the trigger</td></tr>
+    <tr><td>Titlebar right</td><td>Theater mode</td><td>Rail ⋯ menu and inside the full Now Playing view</td></tr>
+    <tr><td>Titlebar right</td><td>Mini player</td><td>Deck right cluster, beside the window controls it mirrors</td></tr>
+    <tr><td>Titlebar</td><td>Offline-only pill under the bar</td><td>Status chip in the deck right cluster (click → Downloads)</td></tr>
+    <tr><td>Titlebar right</td><td>Minimize · Maximize · Close</td><td>Deck far right — same component, same desktop layout flags and system-frame behaviour</td></tr>
+    <tr><td>Bottom dock</td><td>PlayerBar (track, transport, utilities, seek, volume)</td><td>Right Now Playing rail — detailed in Section 2</td></tr>
+    <tr><td>Floating</td><td>Lyrics / Queue / Comments panels</td><td>Rail modes + full Now Playing tabs — detailed in Section 2</td></tr>
+    <tr><td>Bottom-center overlays</td><td>Toasts, update banner, web-recovery banner</td><td>Stacked column at the bottom-right of the stage, clear of the rail</td></tr>
+  </tbody>
+</table>
+
+<div class="label" style="margin-top:1.6rem;">Frames &amp; motion (unchanged tokens, new anchors)</div>
+<ul class="sv-rl">
+  <li><b>Body:</b> stage sheet keeps its rounded-2xl border and <code>overflow-hidden</code>; the rail is a sibling card sheet with the same 8 px gap the dock used to have. No full-app backdrop blur added.</li>
+  <li><b>Deck:</b> fixed height, never scrolls, sits above everything (z-50) so dialogs still leave the window draggable and closable — same rule as today's titlebar.</li>
+  <li><b>Full Now Playing view:</b> takes over the body below the deck (stage + rail), deck stays visible so navigation never traps you.</li>
+  <li><b>Rail:</b> constant width per breakpoint — never animated, so the stage never reflows. First play fades the rail body in; track changes keep the existing art crossfade.</li>
+  <li><b>Popovers</b> (More ▾, Library ▾, Integrations ▾) reuse the existing anchored-menu code and menu motion. Page content keeps its current enter transitions; active-tab underline scales in with the existing 200 ms indicator transition.</li>
+  <li><b>Reduced motion:</b> every rule above stays behind the existing <code>prefers-reduced-motion</code> handling.</li>
+</ul>
+
+<div class="sv-shared" style="margin-top:1.5rem;">
+  <div class="label" style="margin-bottom:.35rem;">Watch list for this section</div>
+  <ul style="margin:.35rem 0 0 1.15rem;color:var(--text-secondary);font-size:.86rem;">
+    <li><b>Playlists one click deeper:</b> the Library ▾ popover keeps them reachable from every page; the Library page also owns them.</li>
+    <li><b>Settings gear in the deck:</b> one extra icon in the right cluster; at 900 px the row still has ~100 px of slack in German labels.</li>
+    <li><b>Linux video-hole mode</b> (mpv picture under the page): the stage box stays the hole's reference; must be re-verified while the rail is beside it.</li>
+    <li><b>No new colour or type:</b> the deck and rail use bg-background / bg-card / border-border as the titlebar, stage and old dock did.</li>
+  </ul>
+</div>

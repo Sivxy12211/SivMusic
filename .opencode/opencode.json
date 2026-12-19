@@ -1,0 +1,12 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "siv-architect",
+  "mcp": {
+    "servers": {
+      "svelte": {
+        "type": "local",
+        "command": ["npx", "-y", "@sveltejs/mcp@0.1.31"]
+      }
+    }
+  }
+}

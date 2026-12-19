@@ -106,6 +106,23 @@
 	--storage-6: #19b3c4;
 }
 
+/* The motion scale. One set of durations and easings for the whole app: micro feedback on
+   controls, standard transitions on surfaces, panel entrances, and one major duration for the
+   full-player and theater transitions. Compositor-friendly properties only (transform, opacity);
+   every consumer still honours prefers-reduced-motion through the global kill at the end of this
+   file or its own media query. */
+:root {
+	--motion-micro: 120ms;
+	--motion-standard: 200ms;
+	--motion-panel: 260ms;
+	--motion-major: 360ms;
+	--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+	--ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+	--ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+	--ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+
 .dark {
 	--background: oklch(0.145 0.008 var(--hue));
 	--foreground: oklch(0.985 0 0);
@@ -156,38 +173,40 @@
 		var(--aurora-sky) 50%,
 		var(--aurora-violet) 100%
 	);
-	--background: oklch(0.145 0.03 262);
-	--foreground: oklch(0.97 0.01 260);
-	--card: oklch(0.19 0.035 262);
-	--card-foreground: oklch(0.97 0.01 260);
-	--popover: oklch(0.21 0.038 262);
-	--popover-foreground: oklch(0.97 0.01 260);
+	/* Deep-ink surfaces: near-black canvas with slightly lifted charcoal panels. Chroma stays low
+	   so the teal/sky/violet accents are the only colour that carries meaning. */
+	--background: oklch(0.125 0.016 264);
+	--foreground: oklch(0.965 0.008 260);
+	--card: oklch(0.165 0.018 264);
+	--card-foreground: oklch(0.965 0.008 260);
+	--popover: oklch(0.185 0.02 264);
+	--popover-foreground: oklch(0.965 0.008 260);
 	--primary: oklch(0.84 0.14 172);
-	--primary-foreground: oklch(0.17 0.03 262);
-	--secondary: oklch(0.245 0.035 262);
-	--secondary-foreground: oklch(0.97 0.01 260);
-	--muted: oklch(0.225 0.03 262);
-	--muted-foreground: oklch(0.71 0.04 262);
+	--primary-foreground: oklch(0.17 0.03 264);
+	--secondary: oklch(0.225 0.02 264);
+	--secondary-foreground: oklch(0.965 0.008 260);
+	--muted: oklch(0.205 0.018 264);
+	--muted-foreground: oklch(0.71 0.03 262);
 	--accent: oklch(0.84 0.14 172);
-	--accent-foreground: oklch(0.17 0.03 262);
+	--accent-foreground: oklch(0.17 0.03 264);
 	--destructive: oklch(0.66 0.21 22);
 	--border: oklch(1 0 0 / 8%);
 	--input: oklch(1 0 0 / 12%);
-	--ring: oklch(0.72 0.14 230);
+	--ring: oklch(0.72 0.15 240);
 	--chart-1: oklch(0.84 0.14 172);
 	--chart-2: oklch(0.72 0.15 240);
 	--chart-3: oklch(0.66 0.20 290);
 	--chart-4: oklch(0.78 0.14 85);
 	--chart-5: oklch(0.68 0.18 15);
 	--radius: 0.75rem;
-	--sidebar: oklch(0.165 0.032 262);
-	--sidebar-foreground: oklch(0.97 0.01 260);
+	--sidebar: oklch(0.14 0.016 264);
+	--sidebar-foreground: oklch(0.965 0.008 260);
 	--sidebar-primary: oklch(0.84 0.14 172);
-	--sidebar-primary-foreground: oklch(0.17 0.03 262);
-	--sidebar-accent: oklch(0.24 0.04 262);
-	--sidebar-accent-foreground: oklch(0.97 0.01 260);
+	--sidebar-primary-foreground: oklch(0.17 0.03 264);
+	--sidebar-accent: oklch(0.225 0.022 264);
+	--sidebar-accent-foreground: oklch(0.965 0.008 260);
 	--sidebar-border: oklch(1 0 0 / 7%);
-	--sidebar-ring: oklch(0.72 0.14 230);
+	--sidebar-ring: oklch(0.72 0.15 240);
 	--font-sans: 'Outfit Variable', sans-serif;
 	--font-heading: 'Oxanium Variable', sans-serif;
 	--font-serif: ui-serif, Georgia, serif;
@@ -772,10 +791,6 @@
 .theme-material header[data-tauri-drag-region] button:not([data-window-control]) {
 	border-radius: 9999px;
 }
-.theme-material [data-nav-rail] {
-	background: var(--sidebar);
-	border-right-color: transparent;
-}
 .theme-material [data-app-shell]:not([data-video-hole]) {
 	background: var(--sidebar);
 }
@@ -789,18 +804,8 @@
 	border-radius: 0;
 }
 
-.theme-material [data-side-panel] {
-	background: var(--card);
-	border-left-color: transparent;
-	border-top-left-radius: 1.5rem;
-	border-bottom-left-radius: 1.5rem;
-}
-.theme-material [data-side-panel] > [data-side-panel-header] {
-	border-bottom-color: color-mix(in oklab, var(--border) 45%, transparent);
-}
-
-.theme-material [data-nav-rail] nav a,
-.theme-material [data-nav-rail] nav button {
+.theme-material header[data-command-deck] nav > a[data-nav-item],
+.theme-material header[data-command-deck] nav > button[data-nav-item] {
 	border-radius: 1.25rem;
 	padding-block: 0.625rem;
 	transition:
@@ -808,20 +813,40 @@
 		background-color 200ms ease,
 		color 150ms ease;
 }
-.theme-material [data-nav-rail] nav a:active,
-.theme-material [data-nav-rail] nav button:active {
+.theme-material header[data-command-deck] nav > a[data-nav-item]:active,
+.theme-material header[data-command-deck] nav > button[data-nav-item]:active {
 	border-radius: 0.75rem;
 }
-.theme-material [data-nav-rail] nav a[data-nav-active] {
+.theme-material header[data-command-deck] nav > a[data-nav-active],
+.theme-material header[data-command-deck] nav > button[data-nav-active] {
 	background: var(--secondary);
 	color: var(--secondary-foreground);
 	font-weight: 600;
 }
-.theme-material [data-nav-rail] nav a [data-nav-indicator] {
-	display: none;
+/* Library is a split control (link + playlist trigger) wrapped in a div. The wrapper carries
+   the active pill; the halves keep the outer radius. No padding-block on the wrapper, or it
+   would grow taller than the 40 px deck. These selectors outrank the 9999px header-button rule
+   above (same-or-higher class count, more type selectors, later in source). */
+.theme-material header[data-command-deck] nav > div:has(> a[data-nav-item]) {
+	border-radius: 1.25rem;
+	transition:
+		border-radius 260ms cubic-bezier(0.2, 0, 0, 1),
+		background-color 200ms ease,
+		color 150ms ease;
 }
-.theme-material [data-nav-rail] > [data-nav-playlists] {
-	border-top-color: color-mix(in oklab, var(--border) 50%, transparent);
+.theme-material header[data-command-deck] nav > div:has(> a[data-nav-item]):active {
+	border-radius: 0.75rem;
+}
+.theme-material header[data-command-deck] nav > div[data-nav-active] {
+	background: var(--secondary);
+	color: var(--secondary-foreground);
+	font-weight: 600;
+}
+.theme-material header[data-command-deck] nav > div:has(> a[data-nav-item]) > a[data-nav-item] {
+	border-radius: 1.25rem 0 0 1.25rem;
+}
+.theme-material header[data-command-deck] nav > div:has(> a[data-nav-item]) > button {
+	border-radius: 0 1.25rem 1.25rem 0;
 }
 .theme-material [data-nav-playlists] [data-slot='button'] {
 	background: var(--secondary);
@@ -842,15 +867,9 @@
 .theme-material [data-nav-playlists] [data-slot='button']:active {
 	border-radius: 0.625rem;
 }
-.theme-material [data-nav-rail] a[data-nav-item] {
-	border-radius: 1.125rem;
-}
 
 .theme-material [data-player-bar] {
-	background: var(--card);
-	border-color: transparent;
 	border-radius: 1.5rem;
-	box-shadow: 0 2px 12px rgb(0 0 0 / 0.08);
 }
 .theme-material [data-player-bar] [data-player-art] {
 	border-radius: 0.875rem;
@@ -1001,12 +1020,6 @@
 
 .theme-material [data-slot='dialog-content'] {
 	border-radius: 1.75rem;
-	background: var(--popover);
-	box-shadow: var(--shadow-xl);
-}
-.theme-material [data-settings-nav] {
-	background: var(--sidebar);
-	border-right-color: transparent;
 }
 .theme-material [data-settings-nav] button {
 	border-radius: 1.25rem;
@@ -1019,13 +1032,13 @@
 .theme-material [data-settings-nav] button:active {
 	border-radius: 0.75rem;
 }
-.theme-material [data-settings-nav] button[aria-current='true'] {
+.theme-material [data-settings-nav] button[aria-selected='true'] {
 	background: var(--secondary);
 	color: var(--secondary-foreground);
 	box-shadow: none;
 	--tw-ring-shadow: 0 0 #0000;
 }
-.theme-material [data-settings-nav] button[aria-current='true'] svg {
+.theme-material [data-settings-nav] button[aria-selected='true'] svg {
 	color: var(--secondary-foreground);
 }
 .theme-material [data-slot='dialog-content'] section > [data-settings-card] {
@@ -1036,9 +1049,6 @@
 .theme-material [data-slot='dialog-content'] section > [data-settings-card] > :not(:last-child) {
 	border-color: color-mix(in oklab, var(--border) 40%, transparent);
 }
-.theme-material [data-settings-header] {
-	border-bottom-color: color-mix(in oklab, var(--border) 40%, transparent);
-}
 .theme-material [data-settings-aside] {
 	background: var(--sidebar);
 	border-color: transparent;
@@ -1047,8 +1057,6 @@
 .theme-material [data-slot='popover-content'],
 .theme-material [data-slot='select-content'] {
 	border-radius: 1.25rem;
-	background: var(--popover);
-	box-shadow: var(--shadow-lg);
 }
 .theme-material [data-slot='select-trigger'] {
 	background: var(--muted);
@@ -1139,45 +1147,53 @@
 	background-clip: text;
 	color: transparent;
 }
-:is(.theme-aurora, .theme-aurora-day) [data-nav-rail] {
-	background: linear-gradient(
-		180deg,
-		color-mix(in oklab, var(--sidebar) 90%, var(--aurora-violet) 10%),
-		var(--sidebar) 34%
-	);
-	border-right-color: transparent;
-}
-:is(.theme-aurora, .theme-aurora-day) [data-nav-rail] nav a[data-nav-item] {
+:is(.theme-aurora, .theme-aurora-day) [data-command-deck] nav > a[data-nav-item],
+:is(.theme-aurora, .theme-aurora-day) [data-command-deck] nav > button[data-nav-item],
+:is(.theme-aurora, .theme-aurora-day) [data-command-deck] nav > div:has(> a[data-nav-item]) {
 	border-radius: 0.75rem;
 	transition:
-		background-color 180ms ease-out,
-		color 150ms ease-out,
-		transform 150ms ease-out;
+		background-color var(--motion-standard) var(--ease-out),
+		color var(--motion-micro) var(--ease-out),
+		transform var(--motion-micro) var(--ease-out);
 }
-:is(.theme-aurora, .theme-aurora-day) [data-nav-rail] nav a[data-nav-active] {
+:is(.theme-aurora, .theme-aurora-day) [data-command-deck] nav > a[data-nav-active],
+:is(.theme-aurora, .theme-aurora-day) [data-command-deck] nav > button[data-nav-active],
+:is(.theme-aurora, .theme-aurora-day) [data-command-deck] nav > div[data-nav-active] {
 	background: linear-gradient(
 		90deg,
-		color-mix(in oklab, var(--aurora-teal) 20%, transparent),
-		color-mix(in oklab, var(--aurora-sky) 10%, transparent) 55%,
+		color-mix(in oklab, var(--aurora-teal) 14%, transparent),
+		color-mix(in oklab, var(--aurora-sky) 7%, transparent) 55%,
 		transparent
 	);
-	box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--aurora-teal) 22%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--aurora-teal) 18%, transparent);
 	color: var(--foreground);
 }
-:is(.theme-aurora, .theme-aurora-day) [data-nav-rail] nav a[data-nav-active] [data-nav-indicator] {
-	background: linear-gradient(180deg, var(--aurora-teal), var(--aurora-sky));
-	box-shadow: 0 0 10px color-mix(in oklab, var(--aurora-teal) 55%, transparent);
-}
-:is(.theme-aurora, .theme-aurora-day) [data-nav-rail] nav a[data-nav-active] svg {
+:is(.theme-aurora, .theme-aurora-day) [data-command-deck] nav > a[data-nav-active] svg,
+:is(.theme-aurora, .theme-aurora-day) [data-command-deck] nav > button[data-nav-active] svg,
+:is(.theme-aurora, .theme-aurora-day) [data-command-deck] nav > div[data-nav-active] svg {
 	color: var(--primary);
 }
 :is(.theme-aurora, .theme-aurora-day) [data-player-bar] {
-	background: color-mix(in oklab, var(--card) 88%, var(--background));
-	border-color: color-mix(in oklab, var(--foreground) 7%, transparent);
-	box-shadow:
-		inset 0 1px 0 0 color-mix(in oklab, var(--foreground) 5%, transparent),
-		0 16px 34px -20px color-mix(in oklab, var(--aurora-sky) 45%, transparent),
-		0 6px 16px -10px rgb(0 0 0 / 0.35);
+	position: relative;
+}
+/* Static one-pixel aurora hairline along the dock's top edge. Fades out at both ends so it
+   never fights the rounded corners, and only ever paints once. */
+:is(.theme-aurora, .theme-aurora-day) [data-player-bar]::before {
+	content: '';
+	position: absolute;
+	inset: 0 16px auto 16px;
+	height: 1px;
+	border-radius: 1px;
+	pointer-events: none;
+	background: linear-gradient(
+		90deg,
+		transparent,
+		color-mix(in oklab, var(--aurora-teal) 42%, transparent) 22%,
+		color-mix(in oklab, var(--aurora-sky) 36%, transparent) 55%,
+		color-mix(in oklab, var(--aurora-violet) 34%, transparent) 80%,
+		transparent
+	);
+	opacity: 0.8;
 }
 :is(.theme-aurora, .theme-aurora-day) [data-player-bar] [data-player-art] {
 	border-radius: 0.5rem;
@@ -1188,9 +1204,14 @@
 	color: oklch(0.16 0.03 262);
 	box-shadow: 0 4px 18px -6px color-mix(in oklab, var(--aurora-sky) 70%, transparent);
 	transition:
-		transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
-		box-shadow 180ms ease-out,
-		filter 180ms ease-out;
+		transform var(--motion-standard) var(--ease-standard),
+		box-shadow var(--motion-standard) var(--ease-out),
+		filter var(--motion-standard) var(--ease-out);
+}
+:is(.theme-aurora, .theme-aurora-day) [data-player-bar][data-playing='true'] [data-play-button] {
+	box-shadow:
+		0 4px 22px -4px color-mix(in oklab, var(--aurora-teal) 55%, transparent),
+		0 0 0 1px color-mix(in oklab, var(--foreground) 12%, transparent);
 }
 .theme-aurora-day [data-player-bar] [data-play-button] {
 	color: oklch(0.985 0 0);
@@ -1203,22 +1224,17 @@
 .theme-aurora-day [data-card-play] {
 	color: oklch(0.985 0 0);
 }
+/* Ordinary primary buttons are solid mint (or sky in Aurora Day). The tri-gradient is reserved
+   for the brand wordmark, the player play button, card play buttons and the active nav indicator
+   so the accent never turns into wallpaper. */
 :is(.theme-aurora, .theme-aurora-day) [data-slot='button'][data-variant='default']:not([data-play-button]) {
-	background-color: transparent;
-	background-image: var(--aurora-gradient);
-	color: oklch(0.16 0.03 262);
+	background-color: var(--primary);
+	background-image: none;
+	color: var(--primary-foreground);
 	transition:
-		filter 160ms ease-out,
-		transform 150ms ease-out,
-		box-shadow 160ms ease-out;
-}
-.theme-aurora-day [data-slot='button'][data-variant='default']:not([data-play-button]) {
-	color: oklch(0.985 0 0);
-}
-:is(.theme-aurora, .theme-aurora-day) [data-slot='dialog-content'],
-:is(.theme-aurora, .theme-aurora-day) [data-slot='popover-content'],
-:is(.theme-aurora, .theme-aurora-day) [data-slot='select-content'] {
-	border-color: color-mix(in oklab, var(--foreground) 8%, transparent);
+		filter var(--motion-micro) ease-out,
+		transform var(--motion-micro) ease-out,
+		box-shadow var(--motion-micro) ease-out;
 }
 @media (prefers-reduced-motion: no-preference) {
 	:is(.theme-aurora, .theme-aurora-day) [data-slot='button'][data-variant='default']:not([data-play-button]):hover {
@@ -1240,7 +1256,9 @@
 	:is(.theme-aurora, .theme-aurora-day) [data-card-play]:active {
 		transform: scale(0.95);
 	}
-	:is(.theme-aurora, .theme-aurora-day) [data-nav-rail] nav a[data-nav-item]:active {
+	:is(.theme-aurora, .theme-aurora-day) [data-command-deck] nav > a[data-nav-item]:active,
+	:is(.theme-aurora, .theme-aurora-day) [data-command-deck] nav > button[data-nav-item]:active,
+	:is(.theme-aurora, .theme-aurora-day) [data-command-deck] nav > div:has(> a[data-nav-item]):active {
 		transform: scale(0.97);
 	}
 }
@@ -1429,12 +1447,21 @@ html.art-tint.theme-amoled {
 
 /* --- Motion & interaction polish --- */
 
-/* Loaded page content fades in over the skeleton/route swap it replaces. Opacity-only —
-   cheap to composite on WebKitGTK. */
+/* Loaded page content rises in over the skeleton/route swap it replaces: a 6px lift plus fade on
+   transform/opacity only, so it composites without touching layout or paint. */
 @keyframes content-in {
-	from { opacity: 0; }
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
 }
-.content-in { animation: content-in 150ms ease-out; }
+.content-in {
+	animation: content-in var(--motion-panel) var(--ease-out);
+}
 
 /* The card grid behind Library, Local music, search results and "See all". Same reasoning as
    Shelf.svelte: WebKit keeps every card in style, layout and paint, and because it rasterizes in
@@ -1870,6 +1897,336 @@ input[type='range'].range:active::-webkit-slider-thumb {
 }
 .rail:hover::-webkit-scrollbar-thumb {
 	background: color-mix(in srgb, var(--muted-foreground) 35%, transparent);
+}
+
+/* --- V2 Aurora polish -------------------------------------------------------------
+   Shell-level refinements layered over the Aurora tokens. Every rule here is static
+   paint or compositor-only motion (transform/opacity) on the shared --motion-* tokens,
+   gated behind prefers-reduced-motion. No backdrop filters, no blurred animated layers. */
+:is(.theme-aurora, .theme-aurora-day) [data-brand-mark] {
+	border-radius: 0.875rem;
+	background-image: linear-gradient(
+		140deg,
+		color-mix(in oklab, var(--aurora-teal) 26%, transparent),
+		color-mix(in oklab, var(--aurora-sky) 16%, transparent) 55%,
+		color-mix(in oklab, var(--aurora-violet) 24%, transparent)
+	);
+	box-shadow:
+		inset 0 0 0 1px color-mix(in oklab, var(--aurora-teal) 30%, transparent),
+		0 8px 18px -10px color-mix(in oklab, var(--aurora-sky) 60%, transparent);
+	color: var(--foreground);
+}
+:is(.theme-aurora, .theme-aurora-day) ::selection {
+	background: color-mix(in oklab, var(--aurora-teal) 30%, transparent);
+}
+/* Editorial page titles: tighter tracking at display sizes, balanced wrapping so a long
+   label never leaves one orphaned word. Invisible on short titles, steady on long ones. */
+:is(.theme-aurora, .theme-aurora-day) main[data-app-main] h1 {
+	letter-spacing: -0.025em;
+	text-wrap: balance;
+}
+@keyframes aurora-dialog-in {
+	from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.97); }
+	to { opacity: 1; transform: none; }
+}
+@keyframes aurora-dialog-out {
+	from { opacity: 1; transform: none; }
+	to { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.98); }
+}
+@keyframes aurora-veil-in {
+	from { opacity: 0; }
+	to { opacity: 1; }
+}
+@keyframes aurora-veil-out {
+	from { opacity: 1; }
+	to { opacity: 0; }
+}
+/* bits-ui sets data-state on dialogs, not the data-open/data-closed attributes the
+   shadcn classes key off, so dialogs snapped open inside the WebView. These rules key
+   on the state bits-ui actually writes and hand the closing frame back to its unmount
+   wait. `transform: none` in the settled frame keeps text pixel-snapped. */
+@media (prefers-reduced-motion: no-preference) {
+	:is([data-slot='dialog-content'], [data-slot='alert-dialog-content'])[data-state='open'] {
+		animation: aurora-dialog-in var(--motion-panel) var(--ease-out) both;
+	}
+	:is([data-slot='dialog-content'], [data-slot='alert-dialog-content'])[data-state='closed'] {
+		animation: aurora-dialog-out var(--motion-micro) var(--ease-in) both;
+	}
+	:is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay'])[data-state='open'] {
+		animation: aurora-veil-in var(--motion-standard) var(--ease-out) both;
+	}
+	:is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay'])[data-state='closed'] {
+		animation: aurora-veil-out var(--motion-micro) var(--ease-in) both;
+	}
+}
+
+@keyframes rail-body-in {
+	from { opacity: 0; }
+	to { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+	.rail-body-in {
+		animation: rail-body-in var(--motion-micro) var(--ease-out) both;
+	}
+}
+
+/* ============================================================================
+   SivMusic Aurora — liquid material
+   ----------------------------------------------------------------------------
+   A refractive material for functional chrome only: the command-deck clusters,
+   the player rail, transient menus and dialogs, and status cards. Stage
+   content, cards and settings panels stay opaque. Tokens derive from the
+   active theme's semantic palette, so every theme gets its own rim light and
+   ambient depth. Unlayered on purpose: the material outranks utility fills
+   without !important and sits ahead of the reduced-motion guard below.
+   ========================================================================== */
+
+:root {
+	--lg-tint: color-mix(in oklab, var(--card) 70%, transparent);
+	--lg-tint-thick: color-mix(in oklab, var(--card) 95%, var(--foreground) 2%);
+	--lg-tint-refract: color-mix(in oklab, var(--card) 44%, transparent);
+	--lg-pop-tint: color-mix(in oklab, var(--popover) 90%, transparent);
+	--lg-tint-clear: color-mix(in oklab, var(--card) 38%, transparent);
+	--lg-rim-1: color-mix(in oklab, var(--card) 96%, transparent);
+	--lg-rim-2: color-mix(in oklab, var(--foreground) 9%, transparent);
+	--lg-rim-3: color-mix(in oklab, var(--card) 78%, var(--primary) 22%);
+	--lg-sheen-color: var(--card);
+	--lg-sheen: 0.46;
+	--lg-shadow-rim: inset 0 0.5px 0 color-mix(in oklab, var(--card) 88%, transparent);
+	--lg-shadow: 0 12px 30px -18px color-mix(in oklab, var(--foreground) 42%, transparent),
+		0 2px 6px -2px color-mix(in oklab, var(--foreground) 16%, transparent);
+	--lg-shadow-float: 0 16px 36px -18px color-mix(in oklab, var(--foreground) 46%, transparent),
+		0 4px 10px -4px color-mix(in oklab, var(--foreground) 18%, transparent);
+	--lg-shadow-pop: 0 24px 56px -20px color-mix(in oklab, var(--foreground) 50%, transparent),
+		0 6px 16px -6px color-mix(in oklab, var(--foreground) 20%, transparent);
+	--lg-blur: 18px;
+	--lg-saturate: 165%;
+}
+
+.dark {
+	--lg-tint: color-mix(in oklab, var(--card) 66%, transparent);
+	--lg-tint-thick: color-mix(in oklab, var(--card) 94%, var(--foreground) 4%);
+	--lg-tint-refract: color-mix(in oklab, var(--card) 44%, transparent);
+	--lg-pop-tint: color-mix(in oklab, var(--popover) 90%, transparent);
+	--lg-tint-clear: color-mix(in oklab, var(--card) 42%, transparent);
+	--lg-rim-1: color-mix(in oklab, var(--foreground) 44%, transparent);
+	--lg-rim-2: color-mix(in oklab, var(--foreground) 9%, transparent);
+	--lg-rim-3: color-mix(in oklab, var(--foreground) 18%, var(--primary) 24%);
+	--lg-sheen-color: var(--foreground);
+	--lg-sheen: 0.14;
+	--lg-shadow-rim: inset 0 0.5px 0 color-mix(in oklab, var(--foreground) 22%, transparent);
+	--lg-shadow: 0 14px 34px -18px rgb(0 0 0 / 0.7), 0 3px 10px -4px rgb(0 0 0 / 0.5);
+	--lg-shadow-float: 0 18px 42px -18px rgb(0 0 0 / 0.75), 0 4px 12px -4px rgb(0 0 0 / 0.55);
+	--lg-shadow-pop: 0 28px 64px -24px rgb(0 0 0 / 0.85), 0 8px 20px -8px rgb(0 0 0 / 0.6);
+	--lg-blur: 18px;
+	--lg-saturate: 160%;
+}
+
+/* Aurora is always dark; its rims borrow the tri-gradient's endpoints. */
+.theme-aurora {
+	--lg-tint: color-mix(in oklab, var(--card) 62%, transparent);
+	--lg-tint-thick: color-mix(in oklab, var(--card) 94%, var(--foreground) 3%);
+	--lg-tint-refract: color-mix(in oklab, var(--card) 40%, transparent);
+	--lg-pop-tint: color-mix(in oklab, var(--popover) 88%, transparent);
+	--lg-tint-clear: color-mix(in oklab, var(--card) 44%, transparent);
+	--lg-rim-1: color-mix(in oklab, color-mix(in oklab, var(--aurora-teal) 45%, var(--aurora-sky) 55%) 52%, transparent);
+	--lg-rim-2: color-mix(in oklab, var(--foreground) 9%, transparent);
+	--lg-rim-3: color-mix(in oklab, var(--aurora-violet) 38%, var(--foreground) 18%);
+	--lg-sheen-color: color-mix(in oklab, var(--foreground) 65%, var(--aurora-sky) 35%);
+	--lg-sheen: 0.13;
+	--lg-shadow-rim: inset 0 0.5px 0 color-mix(in oklab, var(--aurora-teal) 30%, transparent);
+	--lg-shadow: 0 14px 34px -18px color-mix(in oklab, var(--aurora-sky) 38%, transparent),
+		0 3px 10px -4px rgb(0 0 0 / 0.55);
+	--lg-shadow-float: 0 18px 42px -18px color-mix(in oklab, var(--aurora-sky) 46%, transparent),
+		0 4px 12px -4px rgb(0 0 0 / 0.6);
+	--lg-shadow-pop: 0 28px 64px -24px color-mix(in oklab, var(--aurora-sky) 40%, transparent),
+		0 8px 20px -8px rgb(0 0 0 / 0.62);
+	--lg-blur: 18px;
+	--lg-saturate: 160%;
+}
+
+/* Aurora Day is always light, even under html.dark; keep its rim and sheen light. */
+.theme-aurora-day {
+	--lg-tint: color-mix(in oklab, var(--card) 68%, transparent);
+	--lg-tint-thick: color-mix(in oklab, var(--card) 96%, var(--foreground) 2%);
+	--lg-tint-refract: color-mix(in oklab, var(--card) 40%, transparent);
+	--lg-pop-tint: color-mix(in oklab, var(--popover) 90%, transparent);
+	--lg-tint-clear: color-mix(in oklab, var(--card) 34%, transparent);
+	--lg-rim-1: color-mix(in oklab, var(--card) 98%, transparent);
+	--lg-rim-2: color-mix(in oklab, var(--foreground) 10%, transparent);
+	--lg-rim-3: color-mix(in oklab, var(--card) 70%, var(--primary) 30%);
+	--lg-sheen-color: var(--card);
+	--lg-sheen: 0.46;
+	--lg-shadow-rim: inset 0 0.5px 0 color-mix(in oklab, var(--card) 92%, transparent);
+	--lg-shadow: 0 12px 30px -18px color-mix(in oklab, var(--aurora-sky) 26%, transparent),
+		0 2px 6px -2px color-mix(in oklab, var(--foreground) 16%, transparent);
+	--lg-shadow-float: 0 16px 36px -18px color-mix(in oklab, var(--aurora-sky) 32%, transparent),
+		0 4px 10px -4px color-mix(in oklab, var(--foreground) 18%, transparent);
+	--lg-shadow-pop: 0 24px 56px -20px color-mix(in oklab, var(--aurora-sky) 30%, transparent),
+		0 6px 16px -6px color-mix(in oklab, var(--foreground) 20%, transparent);
+	--lg-blur: 18px;
+	--lg-saturate: 165%;
+}
+
+/* AMOLED keeps its pure-black canvas: glass borrows the foreground for every
+   rim, sheen and shadow or a black card would render no material at all. */
+.theme-amoled {
+	--lg-tint: color-mix(in oklab, var(--card) 64%, var(--foreground) 3%);
+	--lg-tint-thick: color-mix(in oklab, var(--card) 94%, var(--foreground) 4%);
+	--lg-tint-refract: color-mix(in oklab, var(--card) 42%, var(--foreground) 2%);
+	--lg-pop-tint: color-mix(in oklab, var(--popover) 90%, var(--foreground) 2%);
+	--lg-tint-clear: color-mix(in oklab, var(--card) 42%, var(--foreground) 2%);
+	--lg-rim-1: color-mix(in oklab, var(--foreground) 42%, transparent);
+	--lg-rim-2: color-mix(in oklab, var(--foreground) 9%, transparent);
+	--lg-rim-3: color-mix(in oklab, var(--foreground) 20%, transparent);
+	--lg-sheen-color: var(--foreground);
+	--lg-sheen: 0.12;
+	--lg-shadow-rim: inset 0 0.5px 0 color-mix(in oklab, var(--foreground) 22%, transparent);
+	--lg-shadow: 0 14px 34px -18px rgb(0 0 0 / 0.85), 0 3px 10px -4px rgb(0 0 0 / 0.7);
+	--lg-shadow-float: 0 18px 42px -18px rgb(0 0 0 / 0.9), 0 4px 12px -4px rgb(0 0 0 / 0.72);
+	--lg-shadow-pop: 0 28px 64px -24px rgb(0 0 0 / 0.92), 0 8px 20px -8px rgb(0 0 0 / 0.75);
+	--lg-blur: 18px;
+	--lg-saturate: 160%;
+}
+
+/* Static ambient colour behind the non-Aurora themes: gives the material
+   something to blur without replacing the theme's own background colour. */
+html:not(.theme-aurora):not(.theme-aurora-day):not(.theme-amoled) [data-app-shell] {
+	background-image:
+		radial-gradient(60rem 40rem at 12% -10%, color-mix(in oklab, var(--primary) 14%, transparent), transparent 70%),
+		radial-gradient(52rem 36rem at 92% 0%, color-mix(in oklab, var(--foreground) 6%, transparent), transparent 72%);
+}
+
+/* --- Material primitives -------------------------------------------------- */
+
+.lg-glass {
+	isolation: isolate;
+	border-color: transparent;
+	background-color: var(--lg-tint);
+	background-image: linear-gradient(
+		180deg,
+		color-mix(in oklab, var(--lg-sheen-color) calc(var(--lg-sheen) * 100%), transparent) 0%,
+		color-mix(in oklab, var(--lg-sheen-color) calc(var(--lg-sheen) * 18%), transparent) 34%,
+		transparent 62%
+	);
+	-webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+	backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+	box-shadow: var(--lg-shadow-rim), var(--lg-shadow);
+}
+
+/* Specular rim: a 1px gradient mask, brightest upper-left, faint mid-way,
+   picking up again lower-right so the edge reads as a bevel, not a sticker. */
+.lg-glass::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	border-radius: inherit;
+	padding: 1px;
+	pointer-events: none;
+	background: linear-gradient(135deg, var(--lg-rim-1) 0%, var(--lg-rim-2) 45%, var(--lg-rim-3) 100%);
+	-webkit-mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+	-webkit-mask-composite: xor;
+	mask: linear-gradient(black 0 0) content-box exclude, linear-gradient(black 0 0);
+}
+
+.lg-glass-capsule {
+	border-radius: 999px;
+	--lg-blur: 14px;
+	--lg-saturate: 170%;
+	box-shadow: var(--lg-shadow-rim), var(--lg-shadow-float);
+}
+
+.lg-glass-rail {
+	--lg-blur: 16px;
+	--lg-saturate: 155%;
+	box-shadow: var(--lg-shadow-rim), var(--lg-shadow-float);
+}
+
+.lg-glass-pop {
+	--lg-blur: 24px;
+	--lg-saturate: 160%;
+	background-color: var(--lg-pop-tint);
+	box-shadow: var(--lg-shadow-rim), var(--lg-shadow-pop);
+}
+
+.lg-glass-clear {
+	--lg-blur: 14px;
+	--lg-saturate: 165%;
+	background-color: var(--lg-tint-clear);
+	box-shadow: var(--lg-shadow-rim), var(--lg-shadow-float);
+}
+
+/* While the Chromium refraction filter bends the backdrop, thin the tint so
+   the bent picture reads; menus keep their text-heavy tint. */
+.lg-glass.is-refracting {
+	background-color: var(--lg-tint-refract);
+}
+.lg-glass-pop.is-refracting {
+	background-color: var(--lg-pop-tint);
+}
+
+/* The full Now Playing view covers the rail; while it is mounted the rail's
+   live blur has nothing to show, so it falls back to the flat thick tint. */
+[data-app-shell]:has([data-np-view]) [data-player-bar] {
+	-webkit-backdrop-filter: none !important;
+	backdrop-filter: none !important;
+	background-color: var(--lg-tint-thick);
+}
+
+/* --- Accessibility fallbacks ---------------------------------------------- */
+
+@media (prefers-reduced-transparency: reduce) {
+	.lg-glass,
+	.lg-glass.is-refracting,
+	.lg-glass-rail,
+	.lg-glass-capsule,
+	.lg-glass-pop,
+	.lg-glass-pop.is-refracting,
+	.lg-glass-clear {
+		-webkit-backdrop-filter: none !important;
+		backdrop-filter: none !important;
+		background-color: var(--lg-tint-thick);
+		background-image: none;
+		box-shadow: var(--lg-shadow-rim), var(--lg-shadow);
+	}
+	.lg-glass::after {
+		display: none;
+	}
+}
+
+@media (prefers-contrast: more) {
+	.lg-glass,
+	.lg-glass.is-refracting,
+	.lg-glass-rail,
+	.lg-glass-capsule,
+	.lg-glass-pop,
+	.lg-glass-pop.is-refracting,
+	.lg-glass-clear {
+		background-color: var(--lg-tint-thick);
+		background-image: none;
+	}
+	.lg-glass::after {
+		display: none;
+	}
+	.lg-glass {
+		box-shadow: inset 0 0 0 1px var(--foreground), var(--lg-shadow);
+	}
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+	.lg-glass,
+	.lg-glass-rail,
+	.lg-glass-capsule,
+	.lg-glass-pop,
+	.lg-glass-clear {
+		background-color: var(--lg-tint-thick);
+		background-image: none;
+		box-shadow: var(--lg-shadow-rim), var(--lg-shadow);
+	}
+	.lg-glass::after {
+		display: none;
+	}
 }
 
 /* Respect users who ask the OS to minimise motion. */

@@ -19,10 +19,19 @@ use crate::state::AppState;
 
 /// Update messages: app → media-controls owner thread.
 enum MediaUpdate {
-    Metadata { title: String, artist: String, album: Option<String>, cover: Option<String> },
+    Metadata {
+        title: String,
+        artist: String,
+        album: Option<String>,
+        cover: Option<String>,
+    },
     Album(String), // learned after the track's metadata went out; keeps the duration
     Duration(f64),
-    Playback { playing: bool, pos: f64 },
+    Playback {
+        playing: bool,
+        pos: f64,
+    },
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     Volume(i64), // slider percent, 0-100
 }
 
@@ -90,7 +99,7 @@ fn run(app: AppHandle, rx: std::sync::mpsc::Receiver<MediaUpdate>) {
     #[cfg(target_os = "windows")]
     let hwnd = app.get_webview_window("main").and_then(|w| w.hwnd().ok()).map(|h| {
         tracing::info!("Found main window HWND: {:?}", h.0);
-        h.0 as *mut std::ffi::c_void
+        h.0
     });
     #[cfg(target_os = "windows")]
     if hwnd.is_none() {

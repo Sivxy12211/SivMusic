@@ -68,6 +68,7 @@
 		"restore": "Restaurer"
 	},
 	"nav": {
+		"integrations": "Integrations",
 		"home": "Accueil",
 		"search": "Recherche",
 		"library": "Bibliothèque",

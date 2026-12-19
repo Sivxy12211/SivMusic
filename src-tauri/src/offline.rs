@@ -129,7 +129,9 @@ pub fn validate_budget(raw: &str) -> Result<String, String> {
         return Ok("off".to_owned());
     }
     match trimmed.parse::<f64>() {
-        Ok(v) if v.is_finite() && v > 0.0 && v <= MAX_BUDGET_GB => Ok(normalize_budget(Some(trimmed))),
+        Ok(v) if v.is_finite() && v > 0.0 && v <= MAX_BUDGET_GB => {
+            Ok(normalize_budget(Some(trimmed)))
+        }
         _ => Err("budget must be off or a positive number of GB".into()),
     }
 }
@@ -183,10 +185,7 @@ pub fn choose_ext(url: &str, content_type: Option<&str>, itag: i64) -> &'static 
     {
         return "webm";
     }
-    if path.ends_with(".mp3")
-        || ct.contains("audio/mpeg")
-        || decoded.contains("mime=audio/mpeg")
-    {
+    if path.ends_with(".mp3") || ct.contains("audio/mpeg") || decoded.contains("mime=audio/mpeg") {
         return "mp3";
     }
     if path.ends_with(".ogg")
@@ -420,7 +419,19 @@ pub fn build_snapshot(db: &Db) -> OfflineSnapshot {
         .unwrap_or_default()
         .into_iter()
         .filter_map(
-            |(video_id, path, song_json, itag, quality, bytes, duration_secs, downloaded_at, verified_at, status, error)| {
+            |(
+                video_id,
+                path,
+                song_json,
+                itag,
+                quality,
+                bytes,
+                duration_secs,
+                downloaded_at,
+                verified_at,
+                status,
+                error,
+            )| {
                 let song: SongItem = serde_json::from_str(&song_json).ok()?;
                 Some(OfflineTrack {
                     video_id,
@@ -463,7 +474,17 @@ pub fn build_snapshot(db: &Db) -> OfflineSnapshot {
         .unwrap_or_default()
         .into_iter()
         .filter_map(
-            |(video_id, song_json, state, progress_bytes, total_bytes, attempts, error, added_at, quality)| {
+            |(
+                video_id,
+                song_json,
+                state,
+                progress_bytes,
+                total_bytes,
+                attempts,
+                error,
+                added_at,
+                quality,
+            )| {
                 let song: SongItem = serde_json::from_str(&song_json).ok()?;
                 Some(OfflineJob {
                     video_id,
@@ -719,9 +740,8 @@ impl OfflineManager {
                     )
                 });
                 let row = load_queue_row(&self.state.db, &video_id);
-                let (progress, total) = row
-                    .map(|r| (r.progress_bytes, r.total_bytes))
-                    .unwrap_or((0, 0));
+                let (progress, total) =
+                    row.map(|r| (r.progress_bytes, r.total_bytes)).unwrap_or((0, 0));
                 self.emit_progress(&video_id, progress, total, "failed");
                 self.emit_changed();
             }
@@ -773,7 +793,9 @@ impl OfflineManager {
             Err(e) => return JobOutcome::Failed(e),
         };
         if data.live || data.is_episode == Some(true) {
-            return JobOutcome::Failed("live streams and podcast episodes can't be downloaded".into());
+            return JobOutcome::Failed(
+                "live streams and podcast episodes can't be downloaded".into(),
+            );
         }
         let mut ext = choose_ext(&data.stream_url, None, data.itag);
         let mut final_path = self.dir.join(format!("{stem}.{ext}"));
@@ -875,9 +897,7 @@ impl OfflineManager {
                         offset = 0;
                     }
                 }
-                _ => {
-                    return JobOutcome::Failed(format!("download failed with HTTP {status_code}"))
-                }
+                _ => return JobOutcome::Failed(format!("download failed with HTTP {status_code}")),
             }
             if let Some(t) = resp_total {
                 total = Some(t);
@@ -893,9 +913,8 @@ impl OfflineManager {
                 if !budget_checked {
                     budget_checked = true;
                     let used_other = used_ready_bytes(&self.state.db, Some(video_id));
-                    let limit = budget_limit_bytes(
-                        self.state.db.get_setting(SET_BUDGET_GB).as_deref(),
-                    );
+                    let limit =
+                        budget_limit_bytes(self.state.db.get_setting(SET_BUDGET_GB).as_deref());
                     if !budget_allows(used_other, t, limit) {
                         return JobOutcome::BudgetPaused(t);
                     }
@@ -905,14 +924,13 @@ impl OfflineManager {
                 break;
             }
 
-            let mut file = match std::fs::OpenOptions::new()
-                .create(true)
-                .append(true)
-                .open(&part_path)
-            {
-                Ok(f) => f,
-                Err(e) => return JobOutcome::Failed(format!("could not open download file: {e}")),
-            };
+            let mut file =
+                match std::fs::OpenOptions::new().create(true).append(true).open(&part_path) {
+                    Ok(f) => f,
+                    Err(e) => {
+                        return JobOutcome::Failed(format!("could not open download file: {e}"))
+                    }
+                };
             use std::io::Write;
             let offset_at_start = offset;
             let bounded_206 = status_code == 206;
@@ -1144,9 +1162,10 @@ impl OfflineManager {
             self.notify.notify_one();
             return;
         }
-        let _ = self.state.db.with_conn(|c| {
-            c.execute("DELETE FROM offline_queue WHERE video_id=?1", [video_id])
-        });
+        let _ = self
+            .state
+            .db
+            .with_conn(|c| c.execute("DELETE FROM offline_queue WHERE video_id=?1", [video_id]));
         let _ = std::fs::remove_file(self.dir.join(format!("{}.part", file_stem(video_id))));
         clear_budget_pauses(&self.state.db);
         self.emit_changed();
@@ -1231,9 +1250,7 @@ impl OfflineManager {
     }
 
     pub fn set_only(&self, enabled: bool) {
-        self.state
-            .db
-            .set_setting(SET_ONLY, if enabled { "true" } else { "false" });
+        self.state.db.set_setting(SET_ONLY, if enabled { "true" } else { "false" });
         self.emit_changed();
     }
 }
@@ -1268,9 +1285,15 @@ mod tests {
 
     #[test]
     fn extension_from_url_mime_and_itag() {
-        assert_eq!(choose_ext("https://x/videoplayback?mime=audio%2Fwebm&itag=251", None, 251), "webm");
+        assert_eq!(
+            choose_ext("https://x/videoplayback?mime=audio%2Fwebm&itag=251", None, 251),
+            "webm"
+        );
         assert_eq!(choose_ext("https://x/videoplayback?itag=251", None, 251), "webm");
-        assert_eq!(choose_ext("https://x/videoplayback?mime=audio%2Fmp4&itag=140", None, 140), "m4a");
+        assert_eq!(
+            choose_ext("https://x/videoplayback?mime=audio%2Fmp4&itag=140", None, 140),
+            "m4a"
+        );
         assert_eq!(choose_ext("https://x/file.mp3?x=1", None, 0), "mp3");
         assert_eq!(choose_ext("https://x/file.ogg", None, 0), "ogg");
         assert_eq!(choose_ext("https://x/blob", Some("audio/webm; codecs=opus"), 0), "webm");
@@ -1280,7 +1303,10 @@ mod tests {
 
     #[test]
     fn content_range_parses_and_rejects_bad_values() {
-        assert_eq!(parse_content_range("bytes 0-4194303/12345678"), Some((0, 4194303, Some(12345678))));
+        assert_eq!(
+            parse_content_range("bytes 0-4194303/12345678"),
+            Some((0, 4194303, Some(12345678)))
+        );
         assert_eq!(parse_content_range("bytes 4194304-8388607/*"), Some((4194304, 8388607, None)));
         assert_eq!(parse_content_range("bytes 10-5/100"), None);
         assert_eq!(parse_content_range("bytes */100"), None);
@@ -1416,7 +1442,7 @@ mod tests {
         assert_eq!(data.stream_client, "offline");
         assert_eq!(data.stream_url, file.to_string_lossy());
         assert_eq!(data.is_video, Some(false));
-        assert_eq!(data.live, false);
+        assert!(!data.live);
         assert!(data.headers.is_empty());
         assert!(data.expires_in_seconds > 1_000_000);
         assert!(!changed);

@@ -1669,9 +1669,7 @@ impl AppState {
         _duration_secs: i64,
         quality: AudioQuality,
     ) -> Result<PlaybackData, ResolveError> {
-        self.orchestrator
-            .resolve(video_id, is_upload, quality, &self.disabled_clients())
-            .await
+        self.orchestrator.resolve(video_id, is_upload, quality, &self.disabled_clients()).await
     }
 
     /// Start a fresh queue from one track (a search-result click), then hydrate the radio via
@@ -2169,7 +2167,7 @@ impl AppState {
                 }
             }
             pages += 1;
-            if last_emit.is_none_or(|t| t.elapsed() >= std::time::Duration::from_secs(1)) {
+            if last_emit.map_or(true, |t| t.elapsed() >= std::time::Duration::from_secs(1)) {
                 last_emit = Some(std::time::Instant::now());
                 self.emit_queue().await;
             }
@@ -2340,7 +2338,7 @@ impl AppState {
     pub async fn video_twin(&self, video_id: &str) -> Option<(String, Vec<innertube::Segment>)> {
         let q = self.queue.lock().await;
         let mut row = q.items.iter().find(|i| i.video_id == video_id && i.is_video)?.clone();
-        swap_version(&mut row).then(|| (row.video_id, row.counterpart_segments))
+        swap_version(&mut row).then_some((row.video_id, row.counterpart_segments))
     }
 
     /// The music video settings changed: move the queue's rows onto the version they now pick, so
@@ -3248,7 +3246,7 @@ impl AppState {
     }
 
     fn karaoke_active(&self) -> bool {
-        self.karaoke_engine().map_or(false, |e| e.is_enabled()) && !crate::http::has_proxy()
+        self.karaoke_engine().is_some_and(|e| e.is_enabled()) && !crate::http::has_proxy()
     }
 
     /// What mpv is handed for `video_id` in `slot`: the prepared instrumental when karaoke has
@@ -3344,7 +3342,7 @@ impl AppState {
             self.player.current_path().as_deref() == Some(&play_u)
                 || (q.current_is_karaoke
                     && q.current_karaoke_model == engine_model
-                    && q.items.get(q.current).map_or(false, |i| i.video_id == item.video_id))
+                    && q.items.get(q.current).is_some_and(|i| i.video_id == item.video_id))
         };
         if already_loaded {
             let mut q = self.queue.lock().await;
@@ -3407,7 +3405,7 @@ impl AppState {
     }
 
     pub async fn set_karaoke_active(self: &std::sync::Arc<Self>, on: bool) -> Result<(), String> {
-        let prev = self.karaoke_engine().map_or(false, |e| e.is_enabled());
+        let prev = self.karaoke_engine().is_some_and(|e| e.is_enabled());
         let requested = on;
         tracing::trace!(target: "app_lib::karaoke", requested, prev, "karaoke active set");
         if on && crate::http::has_proxy() {
@@ -3427,7 +3425,7 @@ impl AppState {
             let should_reload = {
                 let q = self.queue.lock().await;
                 self.karaoke_push_wants(&q);
-                q.items.get(q.current).map_or(false, |item| {
+                q.items.get(q.current).is_some_and(|item| {
                     (!q.current_is_karaoke || q.current_karaoke_model != Some(engine.model()))
                         && engine.ready_path(&item.video_id).is_some()
                 })
@@ -3527,7 +3525,7 @@ impl AppState {
                 let mut q = self.queue.lock().await;
                 if !only_missing || q.karaoke_next.is_none() {
                     if let Some(n_idx) = next_idx {
-                        if q.items.get(n_idx).map_or(false, |i| i.video_id == vid) {
+                        if q.items.get(n_idx).is_some_and(|i| i.video_id == vid) {
                             q.karaoke_next = Some(req);
                         }
                     }
@@ -3713,7 +3711,7 @@ impl AppState {
         }
         let engine_model = self.karaoke_engine().map(|e| e.model());
         let already_loaded =
-            self.karaoke_engine().and_then(|e| e.ready_path(video_id)).map_or(false, |p| {
+            self.karaoke_engine().and_then(|e| e.ready_path(video_id)).is_some_and(|p| {
                 self.player.current_path().as_deref() == Some(p.to_str().unwrap_or(""))
             });
         if already_loaded {
@@ -5969,12 +5967,10 @@ impl AppState {
         if self.link_route(|_| {
             let (tracks, _) = remote_list(&items, None);
             let from = from.clone();
-            (!tracks.is_empty()).then(|| {
-                if next {
-                    RemoteAction::PlayNext { tracks, from }
-                } else {
-                    RemoteAction::AddToQueue { tracks, from }
-                }
+            (!tracks.is_empty()).then_some(if next {
+                RemoteAction::PlayNext { tracks, from }
+            } else {
+                RemoteAction::AddToQueue { tracks, from }
             })
         }) {
             return;
@@ -6333,11 +6329,8 @@ impl AppState {
         }
         {
             let mut q = self.queue.lock().await;
-            let will_change = q
-                .items
-                .iter()
-                .enumerate()
-                .any(|(i, item)| i > q.current && pick(item));
+            let will_change =
+                q.items.iter().enumerate().any(|(i, item)| i > q.current && pick(item));
             if !will_change {
                 return; // nothing matched, don't touch the lookahead
             }

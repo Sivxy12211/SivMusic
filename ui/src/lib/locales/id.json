@@ -68,6 +68,7 @@
 		"restore": "Pulihkan"
 	},
 	"nav": {
+		"integrations": "Integrations",
 		"home": "Beranda",
 		"search": "Cari",
 		"library": "Koleksi",

@@ -68,6 +68,7 @@
 		"restore": "Ripristina"
 	},
 	"nav": {
+		"integrations": "Integrations",
 		"home": "Home",
 		"search": "Cerca",
 		"library": "Libreria",

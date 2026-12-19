@@ -231,7 +231,7 @@ fn main() -> Result<()> {
                 let desc = adapters
                     .iter()
                     .find(|a| a.index == device_id)
-                    .map(|a| karaoke::device::describe(a))
+                    .map(karaoke::device::describe)
                     .unwrap_or_else(|| format!("device id {}", device_id));
                 eprintln!("Used device: DirectMl ({})", desc);
             }
@@ -312,7 +312,7 @@ fn main() -> Result<()> {
     let mut writer = WavWriter::create(output_path, spec).context("Failed to create WAV writer")?;
 
     let [sep_l, sep_r] = separated;
-    for (l, r) in sep_l.into_iter().zip(sep_r.into_iter()) {
+    for (l, r) in sep_l.into_iter().zip(sep_r) {
         writer.write_sample(l)?;
         writer.write_sample(r)?;
     }

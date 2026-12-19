@@ -382,10 +382,16 @@ impl Db {
             .execute("ALTER TABLE local_tracks ADD COLUMN disc_no INTEGER NOT NULL DEFAULT 0", []);
         // S5: extra tag data for smart playlists and the duplicate finder. Older rows get the
         // defaults; a SCAN_VERSION bump in local.rs re-reads every file once to fill them.
-        let _ = conn.execute("ALTER TABLE local_tracks ADD COLUMN year INTEGER NOT NULL DEFAULT 0", []);
-        let _ = conn.execute("ALTER TABLE local_tracks ADD COLUMN genre TEXT NOT NULL DEFAULT ''", []);
-        let _ = conn.execute("ALTER TABLE local_tracks ADD COLUMN bitrate INTEGER NOT NULL DEFAULT 0", []);
-        let _ = conn.execute("ALTER TABLE local_tracks ADD COLUMN size_bytes INTEGER NOT NULL DEFAULT 0", []);
+        let _ =
+            conn.execute("ALTER TABLE local_tracks ADD COLUMN year INTEGER NOT NULL DEFAULT 0", []);
+        let _ =
+            conn.execute("ALTER TABLE local_tracks ADD COLUMN genre TEXT NOT NULL DEFAULT ''", []);
+        let _ = conn
+            .execute("ALTER TABLE local_tracks ADD COLUMN bitrate INTEGER NOT NULL DEFAULT 0", []);
+        let _ = conn.execute(
+            "ALTER TABLE local_tracks ADD COLUMN size_bytes INTEGER NOT NULL DEFAULT 0",
+            [],
+        );
         // Same one-shot for the music-video verdict, except the rows that predate it have to go:
         // a cache hit skips `/player`, so a NULL there reads as "no music video" for as long as
         // the URL lives (hours). `execute` succeeds only on the launch that adds the column, so
@@ -1101,14 +1107,6 @@ impl Db {
                 row.last_status,
                 row.last_error
             ],
-        );
-    }
-
-    pub fn delete_spotify_sync(&self, spotify_playlist_id: &str) {
-        let conn = self.0.lock().unwrap();
-        let _ = conn.execute(
-            "DELETE FROM spotify_sync WHERE spotify_playlist_id = ?1",
-            [spotify_playlist_id],
         );
     }
 
@@ -1946,7 +1944,16 @@ impl Db {
                 let n = conn.execute(
                     "UPDATE smart_playlists SET name = ?1, icon = ?2, rules_json = ?3, sort = ?4,
                      limit_n = ?5, pinned = ?6, updated_at = ?7 WHERE id = ?8",
-                    rusqlite::params![name, icon, rules_json, sort, limit_n, pinned as i64, now, id],
+                    rusqlite::params![
+                        name,
+                        icon,
+                        rules_json,
+                        sort,
+                        limit_n,
+                        pinned as i64,
+                        now,
+                        id
+                    ],
                 )?;
                 if n == 0 {
                     return Err(rusqlite::Error::QueryReturnedNoRows);
@@ -1957,9 +1964,7 @@ impl Db {
                 conn.execute(
                     "INSERT INTO smart_playlists(name, icon, rules_json, sort, limit_n, pinned,
                      created_at, updated_at) VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)",
-                    rusqlite::params![
-                        name, icon, rules_json, sort, limit_n, pinned as i64, now
-                    ],
+                    rusqlite::params![name, icon, rules_json, sort, limit_n, pinned as i64, now],
                 )?;
                 Ok(conn.last_insert_rowid())
             }
@@ -2005,18 +2010,6 @@ impl Db {
             .ok()
             .flatten()
             .unwrap_or_else(|| "1970-01-01".into())
-    }
-
-    pub fn local_year(&self, at: i64) -> i64 {
-        let conn = self.0.lock().unwrap();
-        conn.query_row(
-            "SELECT CAST(strftime('%Y', ?1, 'unixepoch', 'localtime') AS INTEGER)",
-            [at],
-            |r| r.get::<_, Option<i64>>(0),
-        )
-        .ok()
-        .flatten()
-        .unwrap_or(0)
     }
 
     /// Per-song listening totals over all history, for the smart-playlist pool and Daily Mixes.
@@ -3355,7 +3348,8 @@ mod tests {
 
     /// A fresh directory per test: these run in parallel and each one moves files around.
     fn qtest_dir(name: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("sivmusic-qtest-{}-{name}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("sivmusic-qtest-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir

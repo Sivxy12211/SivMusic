@@ -116,6 +116,7 @@
 		"generic_title": "問題が発生しました"
 	},
 	"nav": {
+		"integrations": "Integrations",
 		"home": "ホーム",
 		"search": "検索",
 		"library": "ライブラリ",

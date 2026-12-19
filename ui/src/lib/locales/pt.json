@@ -232,6 +232,7 @@
 		"generic_title": "Ocorreu um erro"
 	},
 	"nav": {
+		"integrations": "Integrations",
 		"home": "Início",
 		"search": "Pesquisar",
 		"library": "Biblioteca",

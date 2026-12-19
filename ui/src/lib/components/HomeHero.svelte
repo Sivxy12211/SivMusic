@@ -1,11 +1,12 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
-	import { HistoryIcon, Search01Icon } from '@hugeicons/core-free-icons';
-	import SearchSuggest from '$lib/components/SearchSuggest.svelte';
+	import { DashboardSquareEditIcon } from '@hugeicons/core-free-icons';
+	import { Button } from '$lib/components/ui/button';
 	import { auth, personal, playback } from '$lib/player.svelte';
 	import { thumb } from '$lib/thumb';
 	import { currentLocale, t, type TranslationKey } from '$lib/i18n.svelte';
+
+	let { onedit }: { onedit: () => void } = $props();
 
 	// Fixed at mount — a greeting that flips mid-session is uncanny.
 	const hour = new Date().getHours();
@@ -26,13 +27,6 @@
 		}).format(new Date())
 	);
 
-	let searchQuery = $state('');
-
-	function goSearch() {
-		if (!searchQuery.trim()) return;
-		goto(`/search?${new URLSearchParams({ q: searchQuery }).toString()}`);
-	}
-
 	// Google's CDN doesn't serve every rewritten size, so a 404'd backdrop must degrade to nothing
 	// rendered, never a broken-image glyph. Re-arm whenever the track changes, mirroring MediaCard.
 	let artFailed = $state(false);
@@ -47,7 +41,7 @@
      `isolate` keeps the wash at -z-10 inside the card; `art-wash` on the wash container (not the
      image alone) lets the wash and the gradients fade as one layer (perf/navprobe.py --hold --wheel:
      8 of 20 captures when the image was promoted alone). -->
-<header class="px-5 pt-5 sm:px-6 sm:pt-6">
+<header class="px-6 pt-6">
 	<div
 		class="relative isolate overflow-hidden rounded-2xl border border-border/60 bg-card/70 px-5 py-6 sm:px-7 sm:py-7"
 	>
@@ -98,37 +92,11 @@
 					{daypart}{auth.account?.name ? `, ${auth.account.name.split(' ')[0]}` : ''}
 				</h1>
 			</div>
-			<div class="flex min-w-0 flex-1 items-center justify-end gap-2 sm:flex-none">
-				<!-- Listen Together moved out of here and lives on the titlebar alone: history is the thing
-				     you reach for from the home page. -->
-				<button
-					onclick={() => goto('/history')}
-					title={t('nav.history')}
-					aria-label={t('nav.history')}
-					class="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border bg-background/40 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-				>
-					<HugeiconsIcon icon={HistoryIcon} class="h-5 w-5" />
-				</button>
-				<form
-					class="relative w-full min-w-0 max-w-xs sm:w-64"
-					onsubmit={(e) => {
-						e.preventDefault();
-						goSearch();
-					}}
-				>
-					<HugeiconsIcon
-						icon={Search01Icon}
-						class="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-					/>
-					<!-- The panel is wider than this field and hangs off its right edge: the rows carry
-					     artwork and two lines of text, which 20rem can't hold. -->
-					<SearchSuggest
-						bind:value={searchQuery}
-						placeholder={t('common.search')}
-						inputClass="pl-9"
-						panelClass="right-0 w-[min(26rem,calc(100vw-4rem))]"
-					/>
-				</form>
+			<div class="flex shrink-0 items-center">
+				<Button variant="outline" class="gap-2" onclick={onedit}>
+					<HugeiconsIcon icon={DashboardSquareEditIcon} class="h-4 w-4" />
+					{t('home.edit_home')}
+				</Button>
 			</div>
 		</div>
 	</div>

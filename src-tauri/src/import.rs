@@ -1053,13 +1053,6 @@ async fn run_matching(state: Arc<AppState>, gen: u64) {
     }
 }
 
-/// The result of one Spotify account-sync row (S2): the diff an update applied.
-pub struct SyncApplied {
-    pub added: usize,
-    pub missing: usize,
-    pub removed: usize,
-}
-
 /// Spotify account sync (S2) first sync of an unbound row: the normal import pipeline, ending in
 /// Review with the user's own dialog (matched rows come from `import_matches`, so only new tracks
 /// search). Creating from that review binds the new local playlist to the Spotify row
@@ -1101,7 +1094,7 @@ pub async fn sync_apply(
     list: SourceList,
     url: &str,
     mirror: bool,
-) -> Result<SyncApplied, String> {
+) -> Result<(), String> {
     if let Some(until) = cooldown(state) {
         return Err(Halt::Cooldown(until).code());
     }
@@ -1139,11 +1132,7 @@ pub async fn sync_apply(
         outcome
     };
     match outcome {
-        Some((true, _, Some(r))) => Ok(SyncApplied {
-            added: r.added,
-            missing: r.missing,
-            removed: r.removed,
-        }),
+        Some((true, _, Some(_))) => Ok(()),
         Some((_, msg, _)) => Err(msg.unwrap_or_else(|| "failed".into())),
         None => Err("gone".into()),
     }
@@ -1583,15 +1572,7 @@ impl Source {
     /// The record a Spotify-synced local playlist starts with (S2). `url` is the Spotify share
     /// link (or `spotify:liked`), `keys` the Spotify tracks the local playlist holds right now.
     pub fn synced(url: String, keys: Vec<String>, mirror: bool) -> Source {
-        Source {
-            url,
-            keys,
-            auto: false,
-            account: None,
-            checked: 0,
-            via_api: true,
-            mirror,
-        }
+        Source { url, keys, auto: false, account: None, checked: 0, via_api: true, mirror }
     }
 }
 
@@ -1642,11 +1623,7 @@ pub struct SourceInfo {
 /// it updates by itself. A playlist made by account sync says so, with its last sync.
 pub fn source_info(state: &AppState, playlist_id: &str) -> Option<SourceInfo> {
     let s = source(state, playlist_id)?;
-    let row = state
-        .db
-        .spotify_sync_rows()
-        .into_iter()
-        .find(|r| r.local_playlist_id == playlist_id);
+    let row = state.db.spotify_sync_rows().into_iter().find(|r| r.local_playlist_id == playlist_id);
     Some(SourceInfo {
         url: s.url,
         auto: s.auto,
@@ -1829,8 +1806,13 @@ async fn run_update(state: Arc<AppState>, gen: u64, playlist_id: String) {
     // Gone from Spotify: their videos, unless a track still there maps to the same one. With
     // mirror removals off the playlist only grows.
     let still: HashSet<&str> = songs.iter().map(|s| s.video_id.as_str()).collect();
-    let gone_videos =
-        removal_targets(&old.keys, &new_keys, old.mirror, |k| state.db.get_import_match(k).and_then(|m| m.video_id), &still);
+    let gone_videos = removal_targets(
+        &old.keys,
+        &new_keys,
+        old.mirror,
+        |k| state.db.get_import_match(k).and_then(|m| m.video_id),
+        &still,
+    );
     let remove: Vec<(String, String)> =
         current.iter().filter(|(v, _)| gone_videos.contains(v)).cloned().collect();
     let order: Vec<String> = songs.iter().map(|s| s.video_id.clone()).collect();

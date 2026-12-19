@@ -12,7 +12,6 @@
 	import { HugeiconsIcon } from '@hugeicons/svelte';
 	import { ArrowRight01Icon, Cancel01Icon } from '@hugeicons/core-free-icons';
 	import * as api from '$lib/api';
-	import { playback } from '$lib/player.svelte';
 	import { RECAP_SEEN_KEY, recapYear, yearWindow } from '$lib/recap';
 	import { thumb } from '$lib/thumb';
 	import { t } from '$lib/i18n.svelte';
@@ -41,14 +40,12 @@
 </script>
 
 {#if open}
-	<!-- Clears the player bar like Home's back-to-top button, which hides while this is up.
-	     z-10 keeps it under the queue/lyrics overlays. -->
+	<!-- Anchored to the stage's bottom-left corner, like Home's back-to-top button, which hides
+	     while this is up. z-10 keeps it under the full Now Playing view. -->
 	<section
 		transition:fly={{ y: 16, duration: 220, easing: cubicOut }}
 		aria-label={t('recap.banner_title', { year: year ?? '' })}
-		class="fixed right-6 z-10 w-80 rounded-2xl bg-[#2DD4BF] p-4 text-[#0B1020] shadow-lg {playback.now
-			? 'bottom-28'
-			: 'bottom-6'}"
+		class="absolute bottom-8 left-6 z-10 w-80 rounded-2xl bg-[#2DD4BF] p-4 text-[#0B1020] shadow-lg"
 	>
 		<button
 			type="button"

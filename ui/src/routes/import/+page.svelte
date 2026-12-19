@@ -33,6 +33,7 @@
 	import * as Select from '$lib/components/ui/select';
 	import { Switch } from '$lib/components/ui/switch';
 	import ExperimentalBadge from '$lib/components/ExperimentalBadge.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import { copyText } from '$lib/clipboard';
 	import { thumb } from '$lib/thumb';
 	import { t } from '$lib/i18n.svelte';
@@ -297,17 +298,13 @@
 </script>
 
 <div class="p-6">
-	<header class="mb-6 flex items-start gap-4">
-		<div
-			class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary/12 text-primary"
-		>
-			<HugeiconsIcon icon={FolderImportIcon} class="h-7 w-7" strokeWidth={1.8} />
-		</div>
-		<div class="min-w-0">
-			<h1 class="font-heading text-2xl font-bold tracking-tight">{t('hub.title')}</h1>
-			<p class="mt-0.5 max-w-prose text-sm text-muted-foreground">{t('hub.subtitle')}</p>
-		</div>
-	</header>
+	<div class="mb-6">
+		<PageHeader title={t('hub.title')}>
+			{#snippet meta()}
+				{t('hub.subtitle')}
+			{/snippet}
+		</PageHeader>
+	</div>
 
 	<!-- Spotify account sync -->
 	<section class="relative mb-8 overflow-hidden rounded-2xl border bg-card">

@@ -198,6 +198,8 @@
 			}
 			updateResult = null;
 		});
+		// The active tab, not the search field or close button, takes the first focus.
+		if (opened) tick().then(focusActiveTab);
 	});
 
 	async function checkUpdates() {
@@ -637,6 +639,29 @@
 	let query = $state('');
 	let searchInput = $state<HTMLInputElement | null>(null);
 	let pane: HTMLElement | undefined;
+	let tabList = $state<HTMLElement | null>(null);
+	// Index of the selected tab, or the one selected before a search replaced the body: it is the
+	// strip's single roving tab stop and the tab focused when the dialog opens.
+	const tabIndex = $derived(Math.max(0, TABS.findIndex((tb) => tb.id === tab)));
+	const tabButtons = () => tabList?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [];
+	function focusActiveTab() {
+		tabButtons()[tabIndex]?.focus();
+	}
+	// WAI-ARIA tabs roving focus: Left/Right wrap, Home/End jump to the ends. Selection follows
+	// focus and clears an active search so the chosen tab's body is visible.
+	function onTabListKey(e: KeyboardEvent) {
+		const n = TABS.length;
+		let next = -1;
+		if (e.key === 'ArrowRight') next = (tabIndex + 1) % n;
+		else if (e.key === 'ArrowLeft') next = (tabIndex - 1 + n) % n;
+		else if (e.key === 'Home') next = 0;
+		else if (e.key === 'End') next = n - 1;
+		if (n === 0 || next < 0) return;
+		e.preventDefault();
+		tab = TABS[next].id;
+		query = '';
+		tabButtons()[next]?.focus();
+	}
 	const searching = $derived(query.trim() !== '');
 	const firstTerm = $derived(query.trim().toLowerCase().split(/\s+/)[0]);
 	const HOTKEY_SECTIONS = {
@@ -971,6 +996,7 @@
 	     that would pay for it. -->
 	<Dialog.Content
 		onkeydown={onDialogKey}
+		onOpenAutoFocus={(e) => e.preventDefault()}
 		onEscapeKeydown={(e) => {
 			// The first Esc clears a search, the next one closes.
 			if (query) {
@@ -982,42 +1008,59 @@
 	>
 		<Dialog.Description class="sr-only">{t('settings.title')}</Dialog.Description>
 
-		<div class="flex min-w-0 h-[min(38rem,80vh)]">
-			<!-- Tab rail -->
-			<nav data-settings-nav class="flex w-52 shrink-0 flex-col border-r bg-muted/40 p-3">
-				<Dialog.Title class="px-3 pt-1 pb-4 font-heading text-base font-semibold">
-					{t('settings.title')}
-				</Dialog.Title>
-				<div class="relative mb-2.5">
-					<span class="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-muted-foreground">
-						<HugeiconsIcon icon={Search01Icon} size={15} strokeWidth={2} />
-					</span>
-					<Input
-						bind:ref={searchInput}
-						bind:value={query}
-						onkeydown={onSearchKey}
-						placeholder={t('settings.search.placeholder')}
-						aria-label={t('settings.search.placeholder')}
-						autocomplete="off"
-						spellcheck={false}
-						class="h-8 rounded-lg pr-7 pl-8 text-[13px] md:text-[13px]"
-					/>
-					{#if !query}
-						<span class="pointer-events-none absolute inset-y-0 right-2 flex items-center">
-							<kbd class="rounded border px-1 font-mono text-[10px] leading-4 text-muted-foreground">/</kbd>
+		<div class="flex min-w-0 flex-col h-[min(38rem,80vh)]">
+			<!-- Top band: title + search, wrapping tab strip, hint + version. Replaces the old left rail
+			     and the 56 px content header; the dialog width per tab stays on Dialog.Content. -->
+			<div class="shrink-0 border-b">
+				<div class="flex flex-wrap items-center gap-x-4 gap-y-2 px-6 pt-4 pr-14">
+					<Dialog.Title class="font-heading text-base font-semibold">
+						{t('settings.title')}
+					</Dialog.Title>
+					<div class="relative ml-auto w-full min-w-40 max-w-72">
+						<span class="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-muted-foreground">
+							<HugeiconsIcon icon={Search01Icon} size={15} strokeWidth={2} />
 						</span>
-					{/if}
+						<Input
+							bind:ref={searchInput}
+							bind:value={query}
+							onkeydown={onSearchKey}
+							placeholder={t('settings.search.placeholder')}
+							aria-label={t('settings.search.placeholder')}
+							autocomplete="off"
+							spellcheck={false}
+							class="h-8 rounded-lg pr-7 pl-8 text-[13px] md:text-[13px]"
+						/>
+						{#if !query}
+							<span class="pointer-events-none absolute inset-y-0 right-2 flex items-center">
+								<kbd class="rounded border px-1 font-mono text-[10px] leading-4 text-muted-foreground">/</kbd>
+							</span>
+						{/if}
+					</div>
 				</div>
-				<div class="flex flex-col gap-0.5">
-					{#each TABS as tb (tb.id)}
+
+				<div
+					bind:this={tabList}
+					data-settings-nav
+					role="tablist"
+					aria-label={t('settings.title')}
+					tabindex="-1"
+					onkeydown={onTabListKey}
+					class="flex flex-wrap items-center gap-1.5 px-6 pt-3"
+				>
+					{#each TABS as tb, i (tb.id)}
 						{@const active = !searching && tab === tb.id}
 						<button
+							type="button"
+							role="tab"
+							id={`settings-tab-${tb.id}`}
+							aria-selected={active}
+							aria-controls="settings-panel"
+							tabindex={i === tabIndex ? 0 : -1}
 							onclick={() => {
 								tab = tb.id;
 								query = '';
 							}}
-							aria-current={active}
-							class="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors {active
+							class="flex max-w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors {active
 								? 'bg-background text-foreground shadow-sm ring-1 ring-border/70'
 								: 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground'}"
 						>
@@ -1034,24 +1077,30 @@
 						</button>
 					{/each}
 				</div>
-				{#if version}
-					<span class="mt-auto px-3 pb-1 text-[11px] text-muted-foreground">v{version}</span>
-				{/if}
-			</nav>
 
-			<!-- Content pane. min-w-0: a flex child's min-width is auto, so without it one wide row
-			     (a long font name, a long path) widens the pane and pushes every tab off the modal. -->
-			<div bind:this={pane} class="flex min-w-0 flex-1 flex-col">
-				<!-- h-14 also keeps the dialog's close button clear of the first row. -->
-				<header
+				<div
 					data-settings-header
-					class="flex h-14 shrink-0 flex-col justify-center border-b px-6 pr-14"
+					class="flex items-center justify-between gap-4 px-6 pt-2 pb-3"
 				>
-					<h2 class="text-sm font-semibold">{searching ? t('common.search') : currentTab.label}</h2>
-					<p class="truncate text-xs text-muted-foreground">
+					<p class="min-w-0 truncate text-xs text-muted-foreground">
 						{searching ? t('settings.search.hint') : currentTab.hint}
 					</p>
-				</header>
+					{#if version}
+						<span class="shrink-0 text-[11px] text-muted-foreground">v{version}</span>
+					{/if}
+				</div>
+			</div>
+
+			<!-- Content pane. min-h-0 so it can shrink inside the column; min-w-0: a flex child's
+			     min-width is auto, so without it one wide row widens the pane. The body is the only
+			     scroller. Stable id so every tab's aria-controls resolves; labelled by the tab it shows. -->
+			<div
+				bind:this={pane}
+				role="tabpanel"
+				id="settings-panel"
+				aria-labelledby={`settings-tab-${currentTab.id}`}
+				class="flex min-h-0 min-w-0 flex-1 flex-col"
+			>
 
 				{#if searching}
 					<!-- No hover transition: these rows scroll (docs/UI-PERFORMANCE.md). -->

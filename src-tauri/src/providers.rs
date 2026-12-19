@@ -553,7 +553,14 @@ async fn deezer_pages(first_url: &str, inline: Option<&Value>) -> Result<Vec<Val
     Ok(rows)
 }
 
-fn deezer_list(kind: ListKind, name: String, owner: Option<String>, cover: Option<String>, url: String, rows: Vec<Value>) -> SourceList {
+fn deezer_list(
+    kind: ListKind,
+    name: String,
+    owner: Option<String>,
+    cover: Option<String>,
+    url: String,
+    rows: Vec<Value>,
+) -> SourceList {
     let mut tracks: Vec<SourceTrack> = rows.iter().filter_map(deezer_track).collect();
     let skipped = rows.len().saturating_sub(tracks.len());
     let mut truncated = false;
@@ -567,8 +574,8 @@ fn deezer_list(kind: ListKind, name: String, owner: Option<String>, cover: Optio
 /// Pure assembly for tests: playlist metadata plus its track pages.
 pub fn deezer_playlist_from(meta: &Value, pages: &[Value]) -> Result<SourceList, String> {
     let id = meta.get("id").and_then(Value::as_u64).map(|n| n.to_string()).unwrap_or_default();
-    let name = nonempty(meta.get("title").and_then(Value::as_str).unwrap_or(""))
-        .ok_or("unreadable")?;
+    let name =
+        nonempty(meta.get("title").and_then(Value::as_str).unwrap_or("")).ok_or("unreadable")?;
     let rows: Vec<Value> = pages.iter().flat_map(deezer_rows).collect();
     let list = deezer_list(
         ListKind::Playlist,
@@ -586,8 +593,8 @@ pub fn deezer_playlist_from(meta: &Value, pages: &[Value]) -> Result<SourceList,
 
 pub fn deezer_album_from(meta: &Value, pages: &[Value]) -> Result<SourceList, String> {
     let id = meta.get("id").and_then(Value::as_u64).map(|n| n.to_string()).unwrap_or_default();
-    let name = nonempty(meta.get("title").and_then(Value::as_str).unwrap_or(""))
-        .ok_or("unreadable")?;
+    let name =
+        nonempty(meta.get("title").and_then(Value::as_str).unwrap_or("")).ok_or("unreadable")?;
     let rows: Vec<Value> = pages.iter().flat_map(deezer_rows).collect();
     let list = deezer_list(
         ListKind::Album,
@@ -620,8 +627,8 @@ pub fn deezer_track_from(meta: &Value) -> Result<SourceList, String> {
 
 pub fn deezer_artist_from(meta: &Value, pages: &[Value]) -> Result<SourceList, String> {
     let id = meta.get("id").and_then(Value::as_u64).map(|n| n.to_string()).unwrap_or_default();
-    let name = nonempty(meta.get("name").and_then(Value::as_str).unwrap_or(""))
-        .ok_or("unreadable")?;
+    let name =
+        nonempty(meta.get("name").and_then(Value::as_str).unwrap_or("")).ok_or("unreadable")?;
     let rows: Vec<Value> = pages.iter().flat_map(deezer_rows).collect();
     let list = deezer_list(
         ListKind::Playlist,
@@ -642,7 +649,8 @@ async fn read_deezer(kind: DeezerKind, id: &str) -> Result<SourceList, String> {
     match kind {
         DeezerKind::Playlist => {
             let meta = deezer_json(&format!("{API}/playlist/{id}")).await?;
-            let pages = deezer_pages(&format!("{API}/playlist/{id}/tracks?limit=100"), None).await?;
+            let pages =
+                deezer_pages(&format!("{API}/playlist/{id}/tracks?limit=100"), None).await?;
             deezer_playlist_from(&meta, &pages)
         }
         DeezerKind::Album => {
@@ -694,11 +702,8 @@ pub fn apple_link(input: &str) -> Option<AppleTarget> {
         .filter(|s| s.len() == 2 && s.chars().all(|c| c.is_ascii_alphabetic()))
         .map(|s| s.to_ascii_lowercase())
         .unwrap_or_else(|| "us".to_owned());
-    let rest: &[&str] = if segments.first().is_some_and(|s| s.len() == 2) {
-        &segments[1..]
-    } else {
-        &segments[..]
-    };
+    let rest: &[&str] =
+        if segments.first().is_some_and(|s| s.len() == 2) { &segments[1..] } else { &segments[..] };
     let pos = rest.iter().position(|s| matches!(*s, "playlist" | "album" | "song"))?;
     let kind_word = rest[pos];
     // `/album/nitrous/6842594048` carries a slug then the id; `/album/6842594048` is id only.
@@ -783,14 +788,13 @@ fn apple_artists(item: &Value) -> Vec<String> {
 }
 
 fn apple_track(item: &Value, album_fallback: Option<&str>) -> Option<SourceTrack> {
-    let title = item.get("title").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty())?;
-    let id = item
-        .pointer("/contentDescriptor/identifiers/storeAdamID")
-        .and_then(|v| match v {
-            Value::String(s) => Some(s.clone()),
-            Value::Number(n) => Some(n.to_string()),
-            _ => None,
-        });
+    let title =
+        item.get("title").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty())?;
+    let id = item.pointer("/contentDescriptor/identifiers/storeAdamID").and_then(|v| match v {
+        Value::String(s) => Some(s.clone()),
+        Value::Number(n) => Some(n.to_string()),
+        _ => None,
+    });
     let album = item
         .get("tertiaryLinks")
         .and_then(Value::as_array)
@@ -835,10 +839,14 @@ pub fn parse_apple(html: &str, target: &AppleTarget) -> Result<SourceList, Strin
         let item = s.get("items")?.as_array()?.first()?;
         (item.get("artists").is_some() && item.get("album").is_some()).then_some(item)
     }) {
-        let title = header.get("title").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()).ok_or("unreadable")?;
-        let id = header
-            .pointer("/contentDescriptor/identifiers/storeAdamID")
-            .and_then(|v| match v {
+        let title = header
+            .get("title")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .ok_or("unreadable")?;
+        let id =
+            header.pointer("/contentDescriptor/identifiers/storeAdamID").and_then(|v| match v {
                 Value::String(s) => Some(s.clone()),
                 Value::Number(n) => Some(n.to_string()),
                 _ => None,
@@ -890,11 +898,8 @@ pub fn parse_apple(html: &str, target: &AppleTarget) -> Result<SourceList, Strin
                 continue;
             };
             if let Some(only) = &target.only_track {
-                let raw_id = track
-                    .id
-                    .as_deref()
-                    .and_then(|i| i.strip_prefix("am:"))
-                    .unwrap_or_default();
+                let raw_id =
+                    track.id.as_deref().and_then(|i| i.strip_prefix("am:")).unwrap_or_default();
                 if raw_id != only {
                     continue;
                 }
@@ -902,7 +907,7 @@ pub fn parse_apple(html: &str, target: &AppleTarget) -> Result<SourceList, Strin
             tracks.push(track);
         }
     }
-    if let Some(only) = &target.only_track {
+    if target.only_track.is_some() {
         // The single track linked inside the album becomes its own one-track list.
         let track = tracks.into_iter().next().ok_or("empty")?;
         return Ok(SourceList {
@@ -1149,7 +1154,8 @@ pub fn parse_tidal_embed(html: &str, kind: TidalKind, uuid: &str) -> Result<Sour
         _ => title,
     };
     let share = format!("https://tidal.com/{}/{uuid}", kind.page_segment());
-    let tracks = if kind == TidalKind::Track { tracks.into_iter().take(1).collect() } else { tracks };
+    let tracks =
+        if kind == TidalKind::Track { tracks.into_iter().take(1).collect() } else { tracks };
     let mut list = SourceList {
         kind: if matches!(kind, TidalKind::Album) { ListKind::Album } else { ListKind::Playlist },
         name,
@@ -1187,8 +1193,7 @@ pub fn yt_link(input: &str) -> Option<YtLink> {
     if !host_is(&url, &["music.youtube.com", "youtube.com", "m.youtube.com"]) {
         return None;
     }
-    let segments: Vec<&str> =
-        url.path_segments()?.filter(|s| !s.is_empty()).collect::<Vec<_>>();
+    let segments: Vec<&str> = url.path_segments()?.filter(|s| !s.is_empty()).collect::<Vec<_>>();
     if segments.first() == Some(&"playlist") {
         let list = url.query_pairs().find(|(k, _)| k == "list").map(|(_, v)| v.into_owned())?;
         let list = list.trim();
@@ -1251,7 +1256,8 @@ pub fn yt_list_from(
     items: &[SongItem],
 ) -> SourceList {
     let (tracks, skipped) = yt_tracks(items);
-    let mut list = SourceList { kind, name, owner, cover, url: Some(url), tracks, skipped, truncated: false };
+    let mut list =
+        SourceList { kind, name, owner, cover, url: Some(url), tracks, skipped, truncated: false };
     cap_tracks(&mut list);
     list
 }
@@ -1281,8 +1287,18 @@ async fn read_ytm(state: &AppState, link: &YtLink) -> Result<SourceList, String>
                     Err(_) => break,
                 }
             }
-            let name = page.title.filter(|t| !t.trim().is_empty()).unwrap_or_else(|| "YouTube Music playlist".into());
-            let list = yt_list_from(ListKind::Playlist, name, page.subtitle, page.thumbnail, share, &items);
+            let name = page
+                .title
+                .filter(|t| !t.trim().is_empty())
+                .unwrap_or_else(|| "YouTube Music playlist".into());
+            let list = yt_list_from(
+                ListKind::Playlist,
+                name,
+                page.subtitle,
+                page.thumbnail,
+                share,
+                &items,
+            );
             if list.tracks.is_empty() {
                 return Err("empty".into());
             }
@@ -1292,7 +1308,14 @@ async fn read_ytm(state: &AppState, link: &YtLink) -> Result<SourceList, String>
         YtLink::Album(id) => {
             let page = state.it.album(client, id).await.map_err(ytm_err)?;
             let name = page.title.filter(|t| !t.trim().is_empty()).ok_or("unreadable")?;
-            let list = yt_list_from(ListKind::Album, name, page.artist, page.thumbnail, share, &page.items);
+            let list = yt_list_from(
+                ListKind::Album,
+                name,
+                page.artist,
+                page.thumbnail,
+                share,
+                &page.items,
+            );
             if list.tracks.is_empty() {
                 return Err("empty".into());
             }
@@ -1330,7 +1353,9 @@ mod tests {
             }
             "deezer_track.json" => include_str!("../tests/fixtures/import/deezer_track.json"),
             "deezer_artist.json" => include_str!("../tests/fixtures/import/deezer_artist.json"),
-            "deezer_artist_top.json" => include_str!("../tests/fixtures/import/deezer_artist_top.json"),
+            "deezer_artist_top.json" => {
+                include_str!("../tests/fixtures/import/deezer_artist_top.json")
+            }
             "tidal_playlist.html" => include_str!("../tests/fixtures/import/tidal_playlist.html"),
             "lastfm_export.tsv" => include_str!("../tests/fixtures/import/lastfm_export.tsv"),
             "generic_quoted.csv" => include_str!("../tests/fixtures/import/generic_quoted.csv"),
@@ -1345,11 +1370,20 @@ mod tests {
 
     #[test]
     fn detects_each_providers_links() {
-        assert_eq!(detect("https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M"), Some(Provider::Spotify));
-        assert_eq!(detect("https://music.youtube.com/playlist?list=PLabc123"), Some(Provider::YoutubeMusic));
+        assert_eq!(
+            detect("https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M"),
+            Some(Provider::Spotify)
+        );
+        assert_eq!(
+            detect("https://music.youtube.com/playlist?list=PLabc123"),
+            Some(Provider::YoutubeMusic)
+        );
         assert_eq!(detect("https://www.deezer.com/us/playlist/908622995"), Some(Provider::Deezer));
         assert_eq!(detect("https://music.apple.com/us/playlist/todays-hits/pl.f4d106fed2bd41149aaacabb233eb5eb"), Some(Provider::AppleMusic));
-        assert_eq!(detect("https://tidal.com/browse/playlist/1b418bb8-90a7-4f87-901d-707993838346"), Some(Provider::Tidal));
+        assert_eq!(
+            detect("https://tidal.com/browse/playlist/1b418bb8-90a7-4f87-901d-707993838346"),
+            Some(Provider::Tidal)
+        );
         assert_eq!(detect("https://example.com/playlist/1"), None);
         assert_eq!(detect("not a link"), None);
     }
@@ -1372,8 +1406,12 @@ mod tests {
 
         let apple = apple_link("https://music.apple.com/gb/playlist/todays-hits/pl.f4d106fed2bd41149aaacabb233eb5eb?l=en").unwrap();
         assert_eq!(apple.kind, AppleKind::Playlist);
-        assert_eq!(apple.fetch_url, "https://music.apple.com/gb/playlist/todays-hits/pl.f4d106fed2bd41149aaacabb233eb5eb");
-        let apple = apple_link("https://music.apple.com/us/album/nitrous/6842594048?i=6842594052").unwrap();
+        assert_eq!(
+            apple.fetch_url,
+            "https://music.apple.com/gb/playlist/todays-hits/pl.f4d106fed2bd41149aaacabb233eb5eb"
+        );
+        let apple =
+            apple_link("https://music.apple.com/us/album/nitrous/6842594048?i=6842594052").unwrap();
         assert_eq!(apple.kind, AppleKind::Song);
         assert_eq!(apple.only_track.as_deref(), Some("6842594052"));
         assert_eq!(apple.fetch_url, "https://music.apple.com/us/album/nitrous/6842594048");
@@ -1424,7 +1462,9 @@ mod tests {
 
     #[test]
     fn deezer_album_track_and_artist() {
-        let album = deezer_album_from(&value("deezer_album.json"), &[value("deezer_album_tracks.json")]).unwrap();
+        let album =
+            deezer_album_from(&value("deezer_album.json"), &[value("deezer_album_tracks.json")])
+                .unwrap();
         assert_eq!(album.kind, ListKind::Album);
         assert_eq!(album.tracks.len(), 2);
         assert_eq!(album.owner.as_deref(), Some("Daft Punk"));
@@ -1433,9 +1473,14 @@ mod tests {
         assert_eq!(track.kind, ListKind::Playlist);
         assert_eq!(track.tracks.len(), 1);
         assert_eq!(track.name, "Hey Jude (Remastered 2015)");
-        assert_eq!(track.cover.as_deref(), Some("https://cdn-images.dzcdn.net/images/cover/big.jpg"));
+        assert_eq!(
+            track.cover.as_deref(),
+            Some("https://cdn-images.dzcdn.net/images/cover/big.jpg")
+        );
 
-        let artist = deezer_artist_from(&value("deezer_artist.json"), &[value("deezer_artist_top.json")]).unwrap();
+        let artist =
+            deezer_artist_from(&value("deezer_artist.json"), &[value("deezer_artist_top.json")])
+                .unwrap();
         assert_eq!(artist.name, "Daft Punk — Top tracks");
         assert_eq!(artist.tracks.len(), 1);
         assert_eq!(artist.tracks[0].id.as_deref(), Some("dz:3135556"));
@@ -1444,7 +1489,10 @@ mod tests {
     #[test]
     fn apple_playlist_album_and_song() {
         let html = format!("<html><script type=\"application/json\" id=\"serialized-server-data\">{}</script></html>", fixture("apple_playlist.json"));
-        let target = apple_link("https://music.apple.com/us/playlist/todays-hits/pl.f4d106fed2bd41149aaacabb233eb5eb").unwrap();
+        let target = apple_link(
+            "https://music.apple.com/us/playlist/todays-hits/pl.f4d106fed2bd41149aaacabb233eb5eb",
+        )
+        .unwrap();
         let list = parse_apple(&html, &target).unwrap();
         assert_eq!(list.kind, ListKind::Playlist);
         assert_eq!(list.name, "Today's Hits");
@@ -1468,28 +1516,40 @@ mod tests {
         assert_eq!(album.tracks[0].album.as_deref(), Some("NITROUS"));
 
         // An album link with ?i= keeps only that track.
-        let target = apple_link("https://music.apple.com/us/album/nitrous/6842594048?i=6842594051").unwrap();
+        let target =
+            apple_link("https://music.apple.com/us/album/nitrous/6842594048?i=6842594051").unwrap();
         let single = parse_apple(&html, &target).unwrap();
         assert_eq!(single.tracks.len(), 1);
         assert_eq!(single.tracks[0].title, "CENTERSTAGE");
 
         let html = format!("<html><script type=\"application/json\" id=\"serialized-server-data\">{}</script></html>", fixture("apple_song.json"));
-        let target = apple_link("https://music.apple.com/us/song/you-really-are-a-mistake-feat-zombiwebz/1851241644").unwrap();
+        let target = apple_link(
+            "https://music.apple.com/us/song/you-really-are-a-mistake-feat-zombiwebz/1851241644",
+        )
+        .unwrap();
         let song = parse_apple(&html, &target).unwrap();
         assert_eq!(song.tracks.len(), 1);
         assert_eq!(song.tracks[0].title, "you really are a mistake (feat. zombiwebz)");
         assert_eq!(song.tracks[0].artists, vec!["reincoltation"]);
-        assert_eq!(song.tracks[0].album.as_deref(), Some("yall sleeping on reincoltation istg - Single"));
+        assert_eq!(
+            song.tracks[0].album.as_deref(),
+            Some("yall sleeping on reincoltation istg - Single")
+        );
     }
 
     #[test]
     fn tidal_embed_reads_metadata_in_order() {
         let html = fixture("tidal_playlist.html");
-        let list = parse_tidal_embed(html, TidalKind::Playlist, "1b418bb8-90a7-4f87-901d-707993838346").unwrap();
+        let list =
+            parse_tidal_embed(html, TidalKind::Playlist, "1b418bb8-90a7-4f87-901d-707993838346")
+                .unwrap();
         assert_eq!(list.kind, ListKind::Playlist);
         assert_eq!(list.name, "New Arrivals");
         assert_eq!(list.owner, None);
-        assert_eq!(list.url.as_deref(), Some("https://tidal.com/playlist/1b418bb8-90a7-4f87-901d-707993838346"));
+        assert_eq!(
+            list.url.as_deref(),
+            Some("https://tidal.com/playlist/1b418bb8-90a7-4f87-901d-707993838346")
+        );
         assert_eq!(list.cover.as_deref(), Some("https://resources.tidal.com/images/e00dae11/7aeb/4240/8b6f/d7c4d535c00d/160x160.jpg"));
         assert_eq!(list.tracks.len(), 2);
         assert_eq!(list.tracks[0].title, "Section-1 - My Only Vice (feat. The Weeknd)");
@@ -1503,7 +1563,11 @@ mod tests {
 
     #[test]
     fn tidal_embed_without_metadata_is_a_changed_page() {
-        assert_eq!(parse_tidal_embed("<html><h1>Nope</h1></html>", TidalKind::Playlist, "aaaaaaaa-bbbb").unwrap_err(), "tidal_changed");
+        assert_eq!(
+            parse_tidal_embed("<html><h1>Nope</h1></html>", TidalKind::Playlist, "aaaaaaaa-bbbb")
+                .unwrap_err(),
+            "tidal_changed"
+        );
     }
 
     #[test]
@@ -1551,7 +1615,8 @@ mod tests {
 
     #[test]
     fn generic_csv_quotes_commas_in_titles() {
-        let (lib, _) = parse_csv(fixture("generic_quoted.csv").as_bytes(), "playlist.csv", None).unwrap();
+        let (lib, _) =
+            parse_csv(fixture("generic_quoted.csv").as_bytes(), "playlist.csv", None).unwrap();
         let list = &lib.lists[0];
         assert_eq!(list.tracks.len(), 3);
         assert_eq!(list.tracks[0].title, "Song, with a comma");
@@ -1575,7 +1640,12 @@ mod tests {
         assert_eq!(lib.lists[0].tracks[0].title, "Édith Piaf");
         assert_eq!(lib.lists[0].tracks[0].artists, vec!["La Vie en rose"]);
         assert_eq!(info.headers, vec!["Artist", "Title", "Album", "Duration"]);
-        assert!(parse_csv(bytes, "mix.csv", Some(&CsvMap { title: Some(99), ..Default::default() })).is_err());
+        assert!(parse_csv(
+            bytes,
+            "mix.csv",
+            Some(&CsvMap { title: Some(99), ..Default::default() })
+        )
+        .is_err());
     }
 
     #[test]

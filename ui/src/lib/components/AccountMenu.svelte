@@ -155,7 +155,7 @@
 		aria-label={t('common.close')}
 	></button>
 	<div
-		class="fixed z-50 w-72 animate-in rounded-xl border bg-popover p-4 text-popover-foreground shadow-xl duration-150 fade-in-0 zoom-in-95"
+		class="lg-glass lg-glass-pop fixed z-50 w-72 animate-in rounded-xl p-4 text-popover-foreground duration-150 fade-in-0 zoom-in-95"
 		style={anchor.style}
 		{@attach fitMenu(anchor)}
 	>

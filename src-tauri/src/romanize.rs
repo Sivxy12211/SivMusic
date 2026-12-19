@@ -395,7 +395,7 @@ fn japanese_pieces(words: &[String]) -> Vec<Vec<Piece>> {
     let owner: Vec<usize> = words
         .iter()
         .enumerate()
-        .flat_map(|(k, w)| std::iter::repeat_n(k, w.chars().count()))
+        .flat_map(|(k, w)| std::iter::repeat(k).take(w.chars().count()))
         .collect();
     let chars: Vec<char> = words.concat().chars().collect();
     let mut out: Vec<Vec<Piece>> = words.iter().map(|_| Vec::new()).collect();
@@ -485,7 +485,7 @@ fn align(surface: &[char], reading: &[char]) -> Option<Vec<String>> {
         let n = s.iter().take_while(|c| !is_kana(**c)).count();
         for len in 1..=r.len() {
             out.push(r[..len].iter().collect());
-            out.extend(std::iter::repeat_n(String::new(), n - 1));
+            out.extend(std::iter::repeat(String::new()).take(n - 1));
             if go(&s[n..], &r[len..], out) {
                 return true;
             }

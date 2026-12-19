@@ -5,9 +5,11 @@
 import { browser } from '$app/environment';
 import * as api from './api';
 import {
+	closePlayerView,
 	cycleRepeat,
 	np,
 	nudgeVolume,
+	openPlayerView,
 	playback,
 	refreshView,
 	skipBy,
@@ -77,9 +79,11 @@ export const typing = (t: EventTarget | null) =>
 		['TEXTAREA', 'SELECT'].includes(t.tagName) ||
 		(t instanceof HTMLInputElement && t.type !== 'range'));
 
-/** Where focus a click left behind stays put: see `onFocus` below. */
+/** Where focus a click left behind stays put: see `onFocus` below. The full player view and its
+ *  rail are single surfaces like a dialog: focus enters the view when it opens and returns to the
+ *  rail trigger when it closes, so pointer-opened state keeps its keyboard position. */
 const KEEPS_FOCUS =
-	'[role=dialog],[role=alertdialog],[role=menu],[role=listbox],[data-selected],[data-track-selection]';
+	'[role=dialog],[role=alertdialog],[role=menu],[role=listbox],[data-selected],[data-track-selection],[data-np-view],[data-player-bar]';
 
 /** `mini` = the mini-player window: same transport keys, minus the ones that toggle a piece of
  *  chrome that window doesn't render (palette, shortcut list, now-playing view). */
@@ -144,10 +148,11 @@ export function initShortcuts(mini = false) {
 				ui.paletteOpen = !ui.paletteOpen;
 				break;
 			case 'e':
-				// With nothing playing there is no view to open (the layout renders it behind
-				// `playback.now`), and flipping the flag anyway would ambush the next play.
+				// With nothing playing there is no view to open, and flipping the flag anyway would
+				// ambush the next play. Closing writes the active tab back to the rail.
 				if (!playback.now) return;
-				np.open = !np.open;
+				if (np.open) closePlayerView();
+				else openPlayerView();
 				break;
 			case 'f':
 				api.nextTrack();

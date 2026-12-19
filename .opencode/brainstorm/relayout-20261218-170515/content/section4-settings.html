@@ -1,0 +1,217 @@
+<style>
+.sv-win{position:relative;display:flex;flex-direction:column;width:100%;height:clamp(250px,32vw,360px);margin-top:.6rem;background:radial-gradient(110% 85% at 84% -12%,rgba(61,214,245,.14),transparent 55%),radial-gradient(95% 85% at 0% 112%,rgba(139,108,246,.18),transparent 58%),#070b12;border:1px solid rgba(255,255,255,.12);border-radius:14px;overflow:hidden;color:#e8eefb;font:10.5px/1.25 'Segoe UI',system-ui,sans-serif;box-shadow:0 16px 40px rgba(0,0,0,.45);font-variant-emoji:text;user-select:none}
+.sv-win *{box-sizing:border-box}
+.sv-row{display:flex;align-items:center;gap:5px}
+.sv-ico{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:6px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);font-size:9.5px;color:#b3bfd3;white-space:nowrap;flex:none}
+.sv-ico.plain{background:none;border-color:transparent;min-width:16px;height:16px;padding:0 3px}
+.sv-ico.on{background:rgba(61,214,245,.16);border-color:rgba(61,214,245,.45);color:#c3f1ff}
+.sv-chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:9px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);color:#aab6cc;white-space:nowrap}
+.sv-chip.on{background:rgba(61,214,245,.15);border-color:rgba(61,214,245,.42);color:#c3f1ff}
+.sv-caps{font-size:7.8px;letter-spacing:.14em;text-transform:uppercase;color:#7c8ba3}
+.sv-txt{color:#8895ab}
+.sv-dim{color:#6f7c93}
+.sv-brand{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:11.5px;letter-spacing:.01em;flex:none}
+.sv-logo{width:15px;height:15px;border-radius:4.5px;background:linear-gradient(135deg,#3dd6f5,#8b6cf6);box-shadow:0 0 10px rgba(61,214,245,.45)}
+.sv-tab{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 8px;border-radius:7px;font-size:9.5px;color:#93a0b6;white-space:nowrap;flex:none}
+.sv-tab.on{background:rgba(61,214,245,.14);color:#c9f3ff;font-weight:600;box-shadow:inset 0 -2px 0 #3dd6f5}
+.sv-ob{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:11px}
+.sv-cover{position:relative;overflow:hidden;border-radius:10px;flex:none;background:linear-gradient(135deg,#3dd6f5 0%,#5b7cfa 42%,#a45cf5 78%,#f05ca8 100%)}
+.sv-cover::after{content:'';position:absolute;left:22%;top:20%;width:56%;height:56%;border-radius:50%;background:radial-gradient(circle at 36% 30%,rgba(255,255,255,.6),rgba(255,255,255,.06) 62%);box-shadow:0 0 0 5px rgba(5,11,22,.3)}
+.sv-div{width:1px;height:15px;background:rgba(255,255,255,.12);flex:none;margin:0 2px}
+.sv-deck{display:flex;align-items:center;gap:4px;padding:5px 8px;background:rgba(8,14,25,.86);border-bottom:1px solid rgba(255,255,255,.09);flex:none}
+.sv-zone{font-size:7.5px;letter-spacing:.12em;text-transform:uppercase;color:rgba(160,180,210,.55);pointer-events:none}
+.sv-rl{display:grid;grid-template-columns:1fr 1fr;gap:.35rem 1.6rem;margin:.55rem 0 0;padding:0;list-style:none;font-size:.8rem;color:var(--text-secondary)}
+.sv-rl b{color:var(--text-primary);font-weight:600}
+.sv-table{width:100%;border-collapse:collapse;font-size:.8rem;margin-top:.4rem;background:var(--bg-secondary);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.sv-table th,.sv-table td{text-align:left;padding:.4rem .65rem;border-bottom:1px solid var(--border);vertical-align:top;color:var(--text-secondary)}
+.sv-table th{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text-tertiary);background:var(--bg-tertiary)}
+.sv-table td:nth-child(2){color:var(--text-primary);font-weight:500}
+.sv-table tr:last-child td{border-bottom:none}
+.sv-note{font-size:.82rem;color:var(--text-secondary);margin-top:.45rem}
+.sv-note b{color:var(--text-primary)}
+.sv-two{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-top:.5rem}
+.sv-two .sv-win{margin-top:0;height:clamp(250px,30vw,340px)}
+.sv-card{position:relative;overflow:hidden;border-radius:10px;background:linear-gradient(120deg,rgba(91,124,250,.34),rgba(10,17,30,.5) 62%);border:1px solid rgba(255,255,255,.09);padding:9px 10px;display:flex;flex-direction:column;gap:3px;flex:none}
+.sv-art{border-radius:7px;min-height:34px;display:flex;align-items:flex-end;padding:3px 5px;font-size:8px;font-weight:700;color:#05121e}
+.sv-primary{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 9px;border-radius:99px;background:linear-gradient(135deg,#3dd6f5,#8b6cf6);color:#05101c;font-size:9px;font-weight:600;white-space:nowrap}
+.sv-outline{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 8px;border-radius:99px;border:1px solid rgba(255,255,255,.16);color:#c6d2e6;font-size:9px;white-space:nowrap}
+.sv-hr{height:1px;background:rgba(255,255,255,.08);margin:4px 0}
+.sv-badge{display:inline-flex;align-items:center;padding:0 4px;border-radius:3px;background:rgba(61,214,245,.14);color:#9be9fc;font-size:7px;letter-spacing:.03em}
+.sv-old{display:inline-flex;align-items:center;justify-content:center;font-size:7.5px;letter-spacing:.1em;text-transform:uppercase;padding:1px 6px;border-radius:4px;background:rgba(255,140,120,.12);border:1px solid rgba(255,140,120,.35);color:#ffb3a3}
+.sv-new{display:inline-flex;align-items:center;justify-content:center;font-size:7.5px;letter-spacing:.1em;text-transform:uppercase;padding:1px 6px;border-radius:4px;background:rgba(61,214,245,.12);border:1px solid rgba(61,214,245,.35);color:#9be9fc}
+.sv-tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:4px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#aab6cc;font-size:8px;letter-spacing:.04em;white-space:nowrap}
+.sv-search{display:flex;align-items:center;gap:4px;height:19px;padding:0 6px;border-radius:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#7c8ba3;font-size:8px;min-width:0}
+.sv-strip{display:flex;flex-wrap:wrap;gap:3px;padding:0 2px}
+.sv-sect{font-size:8px;font-weight:600;letter-spacing:.02em;margin:4px 0 2px;color:#b9c5d9}
+.sv-setrow{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.06);font-size:8.5px}
+.sv-setrow:last-child{border-bottom:none}
+.sv-setrow .t{font-weight:600;color:#dbe4f2}
+.sv-setrow .d{color:#7c8ba3;font-size:7.5px;margin-top:1px}
+.sv-sw{width:20px;height:11px;border-radius:99px;background:rgba(255,255,255,.14);position:relative;flex:none}
+.sv-sw::after{content:'';position:absolute;top:1.5px;left:2px;width:8px;height:8px;border-radius:50%;background:#c6d2e6}
+.sv-sw.on{background:rgba(61,214,245,.5)}
+.sv-sw.on::after{left:auto;right:2px;background:#eafcff}
+</style>
+
+<h2>Section 4 — Settings dialog, inside the frame</h2>
+<p class="subtitle">The dialog stays floating with the same frame, the same close button and the same per-tab max width. What moves is the inside: the 208 px left rail becomes a top band, search sits beside the title, and every tab body gets the full width of the frame.</p>
+
+<div class="label">Before → after — General tab at the same dialog size</div>
+<div class="sv-two">
+  <div class="sv-win" role="img" aria-label="Settings before: left rail with title, search field and nine tabs; right pane with a header line and two setting cards">
+    <div class="sv-deck" style="justify-content:space-between;"><span class="sv-caps">dialog · before</span><span class="sv-old">left rail</span></div>
+    <div style="display:flex;flex:1;min-height:0;">
+      <div style="width:36%;flex:none;border-right:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);padding:7px;display:flex;flex-direction:column;gap:4px;">
+        <div style="font-size:11px;font-weight:700;padding:1px 4px 3px;">Settings</div>
+        <div class="sv-search"><span>⌕</span><span style="flex:1;min-width:0;">Search settings</span><span class="sv-tag">/</span></div>
+        <span class="sv-chip on" style="justify-content:flex-start;border-radius:6px;height:18px;gap:4px;">⚙ General</span>
+        <span class="sv-chip" style="justify-content:flex-start;border-radius:6px;height:18px;gap:4px;">◈ Appearance</span>
+        <span class="sv-chip" style="justify-content:flex-start;border-radius:6px;height:18px;gap:4px;">▷ Playback</span>
+        <span class="sv-chip" style="justify-content:flex-start;border-radius:6px;height:18px;gap:4px;">⌨ Hotkeys</span>
+        <span class="sv-chip" style="justify-content:flex-start;border-radius:6px;height:18px;gap:4px;">◉ Discord</span>
+        <span class="sv-chip" style="justify-content:flex-start;border-radius:6px;height:18px;gap:4px;">♫ Scrobbling</span>
+        <span class="sv-chip" style="justify-content:flex-start;border-radius:6px;height:18px;gap:4px;">▣ Devices</span>
+        <span class="sv-chip" style="justify-content:flex-start;border-radius:6px;height:18px;gap:4px;">▤ Data</span>
+        <span class="sv-chip" style="justify-content:flex-start;border-radius:6px;height:18px;gap:4px;">ⓘ About</span>
+        <span class="sv-dim" style="font-size:7px;margin-top:auto;padding:0 4px;">v1.0.0</span>
+      </div>
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column;">
+        <div style="height:30px;border-bottom:1px solid rgba(255,255,255,.1);padding:4px 9px;display:flex;flex-direction:column;justify-content:center;flex:none;">
+          <span style="font-size:9px;font-weight:600;">General</span>
+          <span class="sv-dim" style="font-size:7.5px;">Language, startup and notifications</span>
+        </div>
+        <div style="padding:7px 9px;display:flex;flex-direction:column;gap:6px;overflow:hidden;">
+          <div class="sv-caps">Language</div>
+          <div class="sv-ob" style="background:rgba(255,255,255,.03);">
+            <div class="sv-setrow"><div><div class="t">Language</div><div class="d">Interface and YouTube text</div></div><span class="sv-outline">English ▾</span></div>
+          </div>
+          <div class="sv-caps">System</div>
+          <div class="sv-ob" style="background:rgba(255,255,255,.03);">
+            <div class="sv-setrow"><div><div class="t">Close to tray</div><div class="d">Keep playing when the window closes</div></div><span class="sv-sw"></span></div>
+            <div class="sv-setrow"><div><div class="t">Track notifications</div><div class="d">Show the track card on change</div></div><span class="sv-sw on"></span></div>
+            <div class="sv-setrow"><div><div class="t">Play on start</div><div class="d">Resume the last queue on launch</div></div><span class="sv-sw on"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sv-win" role="img" aria-label="Settings after: top band with title, search and version; a wrapping tab strip under it; a one-line hint; then full-width setting cards">
+    <div class="sv-deck" style="justify-content:space-between;"><span class="sv-caps">dialog · after</span><span class="sv-new">top band</span></div>
+    <div style="display:flex;flex-direction:column;flex:1;min-height:0;">
+      <div style="padding:7px 10px 5px;display:flex;align-items:center;gap:8px;flex:none;">
+        <span style="font-size:11.5px;font-weight:700;flex:none;">Settings</span>
+        <span style="flex:1;min-width:0;"></span>
+        <span class="sv-search" style="width:42%;max-width:190px;"><span>⌕</span><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Search settings</span><span class="sv-tag">/</span></span>
+        <span class="sv-ico plain" style="font-size:10px;">✕</span>
+      </div>
+      <div class="sv-strip" style="padding:0 10px 5px;">
+        <span class="sv-tab on">⚙ General</span>
+        <span class="sv-tab">◈ Appearance</span>
+        <span class="sv-tab">▷ Playback</span>
+        <span class="sv-tab">⌨ Hotkeys</span>
+        <span class="sv-tab">◉ Discord</span>
+        <span class="sv-tab">♫ Scrobbling</span>
+        <span class="sv-tab">▣ Devices</span>
+        <span class="sv-tab">▤ Data</span>
+        <span class="sv-tab">ⓘ About</span>
+        <span class="sv-tab">✎ Contributing <span style="width:5px;height:5px;border-radius:50%;background:#3dd6f5;display:inline-block;"></span></span>
+      </div>
+      <div style="display:flex;justify-content:space-between;gap:8px;padding:0 11px 5px;border-bottom:1px solid rgba(255,255,255,.1);flex:none;">
+        <span class="sv-dim" style="font-size:7.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Language, startup and notifications</span>
+        <span class="sv-dim" style="font-size:7px;flex:none;">v1.0.0</span>
+      </div>
+      <div style="padding:7px 11px;display:flex;flex-direction:column;gap:5px;overflow:hidden;flex:1;min-height:0;">
+        <div class="sv-caps">Language</div>
+        <div class="sv-ob" style="background:rgba(255,255,255,.03);">
+          <div class="sv-setrow"><div><div class="t">Language</div><div class="d">Interface and YouTube text</div></div><span class="sv-outline">English ▾</span></div>
+        </div>
+        <div class="sv-caps">System</div>
+        <div class="sv-ob" style="background:rgba(255,255,255,.03);">
+          <div class="sv-setrow"><div><div class="t">Close to tray</div><div class="d">Keep playing when the window closes</div></div><span class="sv-sw"></span></div>
+          <div class="sv-setrow"><div><div class="t">Track notifications</div><div class="d">Show the track card on change</div></div><span class="sv-sw on"></span></div>
+          <div class="sv-setrow"><div><div class="t">Play on start</div><div class="d">Resume the last queue on launch</div></div><span class="sv-sw on"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="sv-note"><b>Same frame throughout:</b> floating dialog, rounded corners, close button top-right, per-tab max width (3xl / 4xl / 5xl), fixed height <code>min(38rem, 80vh)</code>, Esc clears search then closes, backdrop click unchanged.</p>
+
+<div class="label" style="margin-top:1.6rem;">The band, row by row — exact placement</div>
+<table class="sv-table">
+  <thead><tr><th>Row</th><th>Left</th><th>Right</th><th>Rules</th></tr></thead>
+  <tbody>
+    <tr><td>1 · Title row</td><td><code>Dialog.Title</code> — “Settings”, unchanged size and font</td><td>Search field (grows, caps ~18rem) · close button stays where the frame puts it</td><td>Same <code>pr-14</code> reserve so the close button never overlaps. The <code>/</code> kbd hint stays inside the field.</td></tr>
+    <tr><td>2 · Tab strip</td><td colspan="2">All tabs in one wrapping row: General · Appearance · Playback · Contributing (when it applies) · Hotkeys · Discord · Scrobbling · Devices · Data · About</td><td>Same order, labels and icons as the rail today. Active pill keeps the current background + ring + primary icon. Contributing unread dot stays on its tab. Wraps between tabs; labels never truncate.</td></tr>
+    <tr><td>3 · Hint row</td><td>Active tab hint (one line, truncating)</td><td>Version <code>v1.0.0</code>, small and muted</td><td>Replaces the old 56 px content header and the rail's footer version. <code>data-settings-header</code> moves here.</td></tr>
+    <tr><td>4 · Body</td><td colspan="3">The existing tab component, full width: groups and <code>data-settings-card</code> cards unchanged, <code>px-6 py-5</code> gutters, body is the only scroller.</td></tr>
+    <tr><td>5 · Aside</td><td colspan="3">Appearance's live preview keeps <code>data-settings-aside</code>, its 22 rem width, border and stacking behavior below <code>lg</code>. Discord and Scrobbling keep their own preview columns inside their components.</td></tr>
+  </tbody>
+</table>
+
+<div class="label" style="margin-top:1.6rem;">Themes tab — body plus preview aside, unchanged internals</div>
+<div class="sv-win" style="height:auto;" role="img" aria-label="Appearance tab after relayout: setting cards on the left, theme preview aside with Reset on the right, separated by a border">
+  <div style="display:flex;flex:1;min-height:0;height:150px;">
+    <div style="flex:1;min-width:0;padding:7px 9px;display:flex;flex-direction:column;gap:4px;overflow:hidden;">
+      <div class="sv-caps">Theme</div>
+      <div class="sv-ob" style="background:rgba(255,255,255,.03);">
+        <div class="sv-setrow"><div><div class="t">Mode</div><div class="d">Follow system / Light / Dark</div></div><span class="sv-outline">Segmented</span></div>
+        <div class="sv-setrow"><div><div class="t">Accent</div><div class="d">Aurora palette</div></div><span class="sv-ico" style="border-radius:99px;min-width:14px;">●</span></div>
+        <div class="sv-setrow"><div><div class="t">Tabbed player</div><div class="d">Side tabs inside the full view</div></div><span class="sv-sw on"></span></div>
+        <div class="sv-setrow"><div><div class="t">Artwork background</div><div class="d">Wash the stage with the cover</div></div><span class="sv-sw on"></span></div>
+      </div>
+      <div class="sv-caps">Player</div>
+      <div class="sv-ob" style="background:rgba(255,255,255,.03);">
+        <div class="sv-setrow"><div><div class="t">Cover lyric</div><div class="d">One line over the artwork</div></div><span class="sv-sw on"></span></div>
+      </div>
+    </div>
+    <aside style="width:38%;min-width:150px;flex:none;border-left:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.02);padding:7px 8px;display:flex;flex-direction:column;gap:5px;">
+      <span class="sv-caps">Preview</span>
+      <div class="sv-ob" style="flex:1;min-height:0;padding:5px;display:flex;flex-direction:column;gap:3px;background:rgba(8,14,25,.6);">
+        <div class="sv-row" style="gap:3px;"><span style="width:8px;height:8px;border-radius:2px;background:linear-gradient(135deg,#3dd6f5,#8b6cf6);"></span><span style="width:22px;height:3px;border-radius:2px;background:rgba(255,255,255,.25);"></span></div>
+        <div style="flex:1;border-radius:4px;background:linear-gradient(135deg,rgba(61,214,245,.35),rgba(139,108,246,.35));"></div>
+        <div style="height:3px;width:70%;border-radius:2px;background:rgba(255,255,255,.2);"></div>
+      </div>
+      <span class="sv-outline" style="align-self:flex-start;">↩ Reset</span>
+      <span class="sv-dim" style="font-size:7px;">Preview hint and Reset keep their place — only the rail beside them is gone.</span>
+    </aside>
+  </div>
+</div>
+
+<div class="label" style="margin-top:1.6rem;">Per-tab width — unchanged numbers</div>
+<table class="sv-table">
+  <thead><tr><th>Tab(s)</th><th>Dialog max width</th><th>Body layout</th></tr></thead>
+  <tbody>
+    <tr><td>General · Playback · Devices · Data · About · Contributing</td><td><code>sm:max-w-3xl</code></td><td>Single full-width column of groups and cards</td></tr>
+    <tr><td>Hotkeys</td><td><code>sm:max-w-4xl</code></td><td>Full width, hotkey rows</td></tr>
+    <tr><td>Appearance · Discord · Scrobbling</td><td><code>sm:max-w-5xl</code></td><td>Body + preview aside (22 rem at <code>lg</code>, stacked above <code>lg</code>)</td></tr>
+  </tbody>
+</table>
+
+<div class="label" style="margin-top:1.6rem;">Search state — same behavior, new address</div>
+<ul class="sv-rl">
+  <li><b>Typing</b> swaps the body for grouped results, exactly as today; the tab strip stays visible with no tab marked active.</li>
+  <li><b>Esc</b> clears the search first, closes the dialog on the next press — unchanged.</li>
+  <li><b>Picking a result</b> jumps to its tab, scrolls the row into view and flashes it; the tab strip marks that tab active again.</li>
+  <li><b>The tab body stays mounted while searching</b> (hidden, not unmounted), so an unsaved edit survives — the current rule, kept.</li>
+  <li><b>Empty state</b> copy and hint unchanged; <code>/</code> focuses the field from anywhere in the dialog.</li>
+</ul>
+
+<div class="label" style="margin-top:1.6rem;">Responsive, locales, accessibility</div>
+<ul class="sv-rl">
+  <li><b>900 px window:</b> the strip wraps to two rows; the search field shrinks to ~10 rem but never disappears; the body scrolls, the dialog does not grow past 80vh.</li>
+  <li><b>Long locales (DE/TR/RU):</b> the strip may take three rows — that is the release valve; it never scrolls sideways and labels never ellipsize. The title row keeps <code>min-w-0</code> on the search.</li>
+  <li><b>Keyboard:</b> the strip becomes a real <code>tablist</code> — <code>aria-selected</code> on the active tab, Left/Right move between tabs, Home/End jump to the ends, <code>Tab</code> moves into the body. Content pane is the matching <code>tabpanel</code>.</li>
+  <li><b>Focus:</b> opening the dialog focuses the active tab; closing returns focus to the gear that opened it, unchanged.</li>
+  <li><b>Motion:</b> body swap stays instant — no width or height animation on the frame, same rule that already keeps WebKitGTK off the relayout path.</li>
+</ul>
+
+<div class="label" style="margin-top:1.6rem;">Watch list</div>
+<ul class="sv-rl">
+  <li><code>data-settings-nav</code> moves from the rail to the tab strip; <code>data-settings-header</code> moves to the hint row; <code>data-settings-card</code> and <code>data-settings-aside</code> stay put.</li>
+  <li>Version text moves from the rail footer to the hint row's right end.</li>
+  <li>Search moves from the rail top to the title row — same field, same <code>/</code> hint, same Esc order.</li>
+  <li>Rows are wider now; long descriptions keep truncation rules, controls stay right-aligned and never shrink.</li>
+  <li>Contributing tab remains conditional (drafts/unread); its dot and unread count behavior are untouched.</li>
+</ul>

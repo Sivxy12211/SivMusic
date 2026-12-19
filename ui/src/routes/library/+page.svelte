@@ -6,12 +6,10 @@
 
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
 	import {
 		Add01Icon,
-		Chart02Icon,
 		CloudSyncIcon,
 		CloudUploadIcon,
 		DriveIcon,
@@ -33,6 +31,7 @@
 	import MediaCard from '$lib/components/MediaCard.svelte';
 	import MediaCardSkeleton from '$lib/components/MediaCardSkeleton.svelte';
 	import ErrorState from '$lib/components/ErrorState.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import type { BrowseItem } from '$lib/api';
 	import {
 		auth,
@@ -157,73 +156,71 @@
 {/snippet}
 
 <div class="p-6">
-	<div class="mb-6 flex items-center justify-between">
-		<h1 class="font-heading text-2xl font-bold">{t('library.title')}</h1>
-		<div class="flex items-center gap-2">
-			<!-- Only with something to push: saves made before signing in, which live on this
-			     machine until this button puts them on the account. -->
-			{#if auth.account?.signedIn && toSync.length}
-				<!-- A cloud glyph with a number on it says nothing about what pressing it does, and
-				     that's a write to someone's YouTube account. Hence a real tooltip rather than the
-				     `title` this app uses elsewhere: it has to be read before the click, not after a
-				     second of hovering. `child` keeps our own Button as the trigger element. -->
-				<Tooltip.Provider delayDuration={150}>
-					<Tooltip.Root>
-						<Tooltip.Trigger>
-							{#snippet child({ props })}
-								<Button
-									{...props}
-									variant="outline"
-									size="icon-sm"
-									onclick={sync}
-									disabled={syncing}
-									aria-label={t('a11y.sync_to_ytm', { count: toSync.length })}
-								>
-									<span class="relative">
+	<div class="mb-6">
+		<PageHeader title={t('library.title')}>
+			{#snippet actions()}
+				<!-- Signed out too: a playlist can live on this machine with no account (#251). -->
+				<Button size="sm" class="gap-2" onclick={() => openNewPlaylist()}>
+					<HugeiconsIcon icon={Add01Icon} class="h-4 w-4" /> {t('nav.new_playlist')}
+				</Button>
+			{/snippet}
+			{#snippet menu(close)}
+				<!-- Import moved out of the header row: it keeps its Experimental badge here. -->
+				<button
+					class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm hover:bg-muted"
+					onclick={() => {
+						close();
+						openImport();
+					}}
+				>
+					<HugeiconsIcon icon={SpotifyIcon} class="h-4 w-4" />
+					<span class="flex-1">{t('import.button')}</span>
+					<ExperimentalBadge />
+				</button>
+				<button
+					class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm hover:bg-muted"
+					onclick={() => {
+						close();
+						smartOpen = true;
+					}}
+				>
+					<HugeiconsIcon icon={SparklesIcon} class="h-4 w-4" /> {t('smart.new_title')}
+				</button>
+				<!-- Only with something to push: saves made before signing in, which live on this
+				     machine until this row puts them on the account. The tooltip has to be read
+				     before the click, not after a second of hovering, hence Tooltip over `title`. -->
+				{#if auth.account?.signedIn && toSync.length}
+					<Tooltip.Provider delayDuration={150}>
+						<Tooltip.Root>
+							<Tooltip.Trigger>
+								{#snippet child({ props })}
+									<button
+										{...props}
+										class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
+										disabled={syncing}
+										onclick={() => {
+											close();
+											void sync();
+										}}
+									>
 										<HugeiconsIcon
 											icon={CloudSyncIcon}
 											class="h-4 w-4 {syncing ? 'animate-pulse' : ''}"
 										/>
-										<!-- ring-background so the count reads over the icon's stroke (as in
-										     Titlebar). -->
-										<span
-											class="absolute -right-2 -top-1.5 min-w-3.5 rounded-full bg-accent px-[3px] text-[9px] font-semibold leading-[0.875rem] text-accent-foreground ring-[1.5px] ring-background"
-										>
-											{toSync.length}
-										</span>
-									</span>
-								</Button>
-							{/snippet}
-						</Tooltip.Trigger>
-						<Tooltip.Content side="bottom">
-							{syncing
-								? t('common.loading')
-								: t('library.sync_idle_tooltip', { count: toSync.length })}
-						</Tooltip.Content>
-					</Tooltip.Root>
-				</Tooltip.Provider>
-			{/if}
-			<Button variant="outline" size="sm" class="gap-2" onclick={() => goto('/wrapped')}>
-				<HugeiconsIcon icon={Chart02Icon} class="h-4 w-4" /> {t('wrapped.hub_title')}
-			</Button>
-			<Button
-				variant="outline"
-				size="sm"
-				class="gap-2"
-				title={t('import.button_tooltip')}
-				onclick={() => openImport()}
-			>
-				<HugeiconsIcon icon={SpotifyIcon} class="h-4 w-4" /> {t('import.button')}
-				<ExperimentalBadge />
-			</Button>
-			<!-- Signed out too: a playlist can live on this machine with no account (#251). -->
-			<Button variant="outline" size="sm" class="gap-2" onclick={() => openNewPlaylist()}>
-				<HugeiconsIcon icon={Add01Icon} class="h-4 w-4" /> {t('nav.new_playlist')}
-			</Button>
-			<Button variant="outline" size="sm" class="gap-2" onclick={() => (smartOpen = true)}>
-				<HugeiconsIcon icon={SparklesIcon} class="h-4 w-4" /> {t('smart.new_title')}
-			</Button>
-		</div>
+										<span class="flex-1">{t('a11y.sync_to_ytm', { count: toSync.length })}</span>
+									</button>
+								{/snippet}
+							</Tooltip.Trigger>
+							<Tooltip.Content side="left">
+								{syncing
+									? t('common.loading')
+									: t('library.sync_idle_tooltip', { count: toSync.length })}
+							</Tooltip.Content>
+						</Tooltip.Root>
+					</Tooltip.Provider>
+				{/if}
+			{/snippet}
+		</PageHeader>
 	</div>
 
 

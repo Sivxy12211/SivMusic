@@ -6,16 +6,17 @@
 	// TrackRows. One queue is built from every bucket at once, so Play all runs the whole history.
 	import { onMount } from 'svelte';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
-	import { HistoryIcon, PlayIcon, ShuffleIcon } from '@hugeicons/core-free-icons';
+	import { PlayIcon, ShuffleIcon } from '@hugeicons/core-free-icons';
 	import { Button } from '$lib/components/ui/button';
+	import { Skeleton } from '$lib/components/ui/skeleton';
 	import TrackFilter, { filterTracks } from '$lib/components/TrackFilter.svelte';
 	import TrackRow from '$lib/components/TrackRow.svelte';
 	import TrackRowSkeleton from '$lib/components/TrackRowSkeleton.svelte';
 	import ErrorState from '$lib/components/ErrorState.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import * as api from '$lib/api';
 	import type { HistoryGroup, SongItem } from '$lib/api';
 	import { getCached, putCached } from '$lib/pagecache';
-	import { thumb } from '$lib/thumb';
 	import { auth, openAddToPlaylist, openPlayer, playback } from '$lib/player.svelte';
 	import { t } from '$lib/i18n.svelte';
 
@@ -56,18 +57,6 @@
 			left -= g.items.length;
 		}
 		return out;
-	});
-
-	// Distinct covers for the header stack: an afternoon spent on one album would otherwise draw the
-	// same sleeve five times.
-	const covers = $derived([...new Set(flat.slice(0, 40).flatMap((s) => (s.thumbnail ? [s.thumbnail] : [])))]);
-
-	// A rewritten thumbnail size Google's CDN doesn't serve 404s, and a decorative backdrop has to
-	// degrade to nothing rather than a broken-image glyph (same guard as HomeHero).
-	let artFailed = $state(false);
-	$effect(() => {
-		covers[0]; // re-arm when the artwork changes
-		artFailed = false;
 	});
 
 	onMount(() => {
@@ -113,76 +102,46 @@
 
 <div class="p-6">
 	{#if loading}
-		<div class="mb-4 h-36 animate-pulse rounded-2xl border bg-card/40"></div>
+		<div class="mb-6 space-y-2">
+			<PageHeader title={t('history.title')} />
+			<Skeleton class="h-4 w-72 max-w-full" />
+		</div>
 		{#each Array(8) as _, i (i)}
 			<TrackRowSkeleton />
 		{/each}
 	{:else if error}
+		<div class="mb-6"><PageHeader title={t('history.title')} /></div>
 		<ErrorState message={error} onRetry={load} />
 	{:else}
-		<!-- The same rounded band the Library ▸ Songs tab wears, tinted by the last thing played. -->
-		<div class="relative mb-6 overflow-hidden rounded-2xl border">
-			<!-- The wash and its fade share one layer (`art-wash` on the wrapper): see HomeHero. -->
-			<div class="art-wash pointer-events-none absolute inset-0 overflow-hidden">
-				{#if covers[0] && !artFailed}
-					<!-- 96px: blur-2xl throws away every detail bigger than a few pixels anyway (HomeHero). -->
-					<img
-						src={thumb(covers[0], 96)}
-						alt=""
-						class="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl"
-						onerror={() => (artFailed = true)}
-					/>
-				{/if}
-				<div
-					class="absolute inset-0 bg-gradient-to-r from-background via-background/80 to-background/40"
-				></div>
-			</div>
-			<div class="relative flex flex-wrap items-center gap-4 p-4">
-				{#if covers.length}
-					<!-- An overlapping strip rather than a single cover: history has no artwork of its own,
-					     and the last few sleeves say what the page holds better than any icon. -->
-					<div class="flex shrink-0 items-center pl-1">
-						{#each covers.slice(0, 5) as cover, i (cover)}
-							<img
-								src={thumb(cover, 400)}
-								alt=""
-								style="z-index:{5 - i}"
-								class="relative -ml-5 h-20 w-20 rounded-xl object-cover shadow-lg ring-2 ring-background first:ml-0"
-							/>
-						{/each}
-					</div>
-				{:else}
-					<div
-						class="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
+		<div class="mb-6">
+			<PageHeader title={t('history.title')}>
+				{#snippet meta()}
+					{filtering
+						? t('history.matching', { count: matchCount.toLocaleString() })
+						: t('history.subtitle')}
+				{/snippet}
+				{#snippet filter()}
+					{#if flat.length}
+						<TrackFilter bind:value={query} placeholder={t('history.search')} />
+					{/if}
+				{/snippet}
+				{#snippet actions()}
+					<Button size="sm" class="gap-2 rounded-full" disabled={!flat.length} onclick={() => play(0)}>
+						<HugeiconsIcon icon={PlayIcon} class="h-4 w-4" /> {t('common.play_all')}
+					</Button>
+					<Button
+						variant="outline"
+						size="icon-sm"
+						class="relative cursor-pointer rounded-full after:absolute after:-inset-1 after:content-['']"
+						disabled={!flat.length}
+						onclick={() => play(null, true)}
+						aria-label={t('common.shuffle_all')}
+						title={t('common.shuffle_all')}
 					>
-						<HugeiconsIcon icon={HistoryIcon} class="h-8 w-8" />
-					</div>
-				{/if}
-				<div class="min-w-0 flex-1">
-					<h1 class="font-heading text-2xl font-bold tracking-tight">{t('history.title')}</h1>
-					<p class="mt-0.5 text-sm text-muted-foreground">
-						{filtering
-							? t('history.matching', { count: matchCount.toLocaleString() })
-							: t('history.subtitle')}
-					</p>
-					<div class="mt-3 flex flex-wrap items-center gap-2">
-						<Button class="gap-2 rounded-full" disabled={!flat.length} onclick={() => play(null, true)}>
-							<HugeiconsIcon icon={ShuffleIcon} class="h-4 w-4" /> {t('common.shuffle_all')}
-						</Button>
-						<Button
-							variant="outline"
-							class="gap-2 rounded-full"
-							disabled={!flat.length}
-							onclick={() => play(0)}
-						>
-							<HugeiconsIcon icon={PlayIcon} class="h-4 w-4" /> {t('common.play_all')}
-						</Button>
-					</div>
-				</div>
-				{#if flat.length}
-					<TrackFilter bind:value={query} placeholder={t('history.search')} />
-				{/if}
-			</div>
+						<HugeiconsIcon icon={ShuffleIcon} class="h-4 w-4" />
+					</Button>
+				{/snippet}
+			</PageHeader>
 		</div>
 
 		{#if visible.length}

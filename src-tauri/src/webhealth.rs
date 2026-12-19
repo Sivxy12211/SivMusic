@@ -23,6 +23,7 @@ use std::sync::Mutex;
 use serde::Serialize;
 
 /// Why a window was reloaded, for the notice the page shows.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum RecoveryReason {

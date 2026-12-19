@@ -353,7 +353,10 @@ mod tests {
             None => std::env::remove_var("HOME"),
         }
         assert!(!out.contains("diag-user-7q"), "username survived redaction:\n{out}");
-        assert!(out.contains("Env: RUST_LOG=info, APPIMAGE=~/Downloads/sivmusic.AppImage"), "{out}");
+        assert!(
+            out.contains("Env: RUST_LOG=info, APPIMAGE=~/Downloads/sivmusic.AppImage"),
+            "{out}"
+        );
     }
 
     #[test]

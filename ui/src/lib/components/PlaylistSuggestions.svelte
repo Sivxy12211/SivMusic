@@ -331,13 +331,13 @@
 	</div>
 {/if}
 
-<!-- The dock. Fixed, placed like home's back-to-top: it clears the player bar when there is one,
-     and z-10 keeps it under the queue and lyrics overlays. Not absolute against the page: rendered
-     inside the scroller, WebKitGTK drew an absolute one off the corner (half under the player bar)
-     until the window was resized. Plain fade and one scale on a single element: nothing repeats. -->
+<!-- The dock. Anchored to the page root's bottom-left corner: the root is h-full (= the stage
+     viewport) and positioned, while the track list scrolls in its own inner scroller. z-10 keeps
+     it under the full Now Playing view. Plain fade and one scale on a single element: nothing
+     repeats. -->
 {#if dockable && open}
 	<div
-		class="fixed right-6 z-10 flex max-h-[min(36rem,calc(100vh-12rem))] w-[min(30rem,calc(100vw-3rem))] origin-bottom-right {playback.now ? 'bottom-28' : 'bottom-6'} flex-col rounded-2xl border bg-card p-2 pt-3 shadow-xl outline-none"
+		class="absolute bottom-8 left-6 z-10 flex max-h-[min(36rem,calc(100%-4rem))] w-[30rem] max-w-[calc(100%-3rem)] origin-bottom-left flex-col rounded-2xl border bg-card p-2 pt-3 shadow-xl outline-none"
 		role="dialog"
 		aria-label={t('library.suggestions')}
 		aria-busy={loading}
@@ -357,7 +357,7 @@
 	<!-- The shelf's own badge until the batch is in, then the next picks' covers: it reads as the
 	     same shelf, pocketed. -->
 	<button
-		class="fixed right-6 z-10 flex h-11 {playback.now ? 'bottom-28' : 'bottom-6'} cursor-pointer items-center gap-2.5 rounded-full border bg-card pl-1.5 pr-4 text-sm font-medium shadow-lg transition-colors hover:bg-muted"
+		class="absolute bottom-8 left-6 z-10 flex h-11 cursor-pointer items-center gap-2.5 rounded-full border bg-card pl-1.5 pr-4 text-sm font-medium shadow-lg transition-colors hover:bg-muted"
 		aria-expanded="false"
 		onclick={() => (open = true)}
 		transition:fade={{ duration: ms(150) }}

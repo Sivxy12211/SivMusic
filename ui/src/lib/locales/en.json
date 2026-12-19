@@ -232,6 +232,7 @@
 		"generic_title": "Something went wrong"
 	},
 	"nav": {
+		"integrations": "Integrations",
 		"home": "Home",
 		"search": "Search",
 		"library": "Library",

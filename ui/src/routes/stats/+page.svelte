@@ -32,6 +32,7 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import SectionHeading from '$lib/components/SectionHeading.svelte';
 	import TrackRow from '$lib/components/TrackRow.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import MediaCard from '$lib/components/MediaCard.svelte';
 	import ErrorState from '$lib/components/ErrorState.svelte';
 	import ListeningChart from '$lib/components/ListeningChart.svelte';
@@ -258,17 +259,23 @@
 			></div>
 		</div>
 
-		<div class="flex flex-wrap items-center justify-between gap-4 px-6 pt-10">
-			<h1 class="font-heading text-2xl font-bold tracking-tight">{t('stats.title')}</h1>
-			{#if stats?.firstAt}
-				<Tabs.Root value={range} onValueChange={(v) => (range = v as Range)}>
-					<Tabs.List>
-						{#each RANGES as r (r)}
-							<Tabs.Trigger value={r} class="px-3">{t(`stats.ranges.${r}`)}</Tabs.Trigger>
-						{/each}
-					</Tabs.List>
-				</Tabs.Root>
-			{/if}
+		<div class="px-6 pt-10">
+			<PageHeader title={t('stats.title')}>
+				{#snippet meta()}
+					{t(onDevice)}
+				{/snippet}
+				{#snippet actions()}
+					{#if stats?.firstAt}
+						<Tabs.Root value={range} onValueChange={(v) => (range = v as Range)}>
+							<Tabs.List>
+								{#each RANGES as r (r)}
+									<Tabs.Trigger value={r} class="px-3">{t(`stats.ranges.${r}`)}</Tabs.Trigger>
+								{/each}
+							</Tabs.List>
+						</Tabs.Root>
+					{/if}
+				{/snippet}
+			</PageHeader>
 		</div>
 
 		{#if showRecap}

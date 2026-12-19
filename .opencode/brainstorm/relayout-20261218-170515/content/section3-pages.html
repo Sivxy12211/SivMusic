@@ -1,0 +1,209 @@
+<style>
+.sv-win{position:relative;display:flex;flex-direction:column;width:100%;height:clamp(250px,32vw,360px);margin-top:.6rem;background:radial-gradient(110% 85% at 84% -12%,rgba(61,214,245,.14),transparent 55%),radial-gradient(95% 85% at 0% 112%,rgba(139,108,246,.18),transparent 58%),#070b12;border:1px solid rgba(255,255,255,.12);border-radius:14px;overflow:hidden;color:#e8eefb;font:10.5px/1.25 'Segoe UI',system-ui,sans-serif;box-shadow:0 16px 40px rgba(0,0,0,.45);font-variant-emoji:text;user-select:none}
+.sv-win *{box-sizing:border-box}
+.sv-row{display:flex;align-items:center;gap:5px}
+.sv-ico{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:6px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);font-size:9.5px;color:#b3bfd3;white-space:nowrap;flex:none}
+.sv-ico.plain{background:none;border-color:transparent;min-width:16px;height:16px;padding:0 3px}
+.sv-ico.on{background:rgba(61,214,245,.16);border-color:rgba(61,214,245,.45);color:#c3f1ff}
+.sv-chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:9px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);color:#aab6cc;white-space:nowrap}
+.sv-chip.on{background:rgba(61,214,245,.15);border-color:rgba(61,214,245,.42);color:#c3f1ff}
+.sv-caps{font-size:7.8px;letter-spacing:.14em;text-transform:uppercase;color:#7c8ba3}
+.sv-txt{color:#8895ab}
+.sv-dim{color:#6f7c93}
+.sv-brand{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:11.5px;letter-spacing:.01em;flex:none}
+.sv-logo{width:15px;height:15px;border-radius:4.5px;background:linear-gradient(135deg,#3dd6f5,#8b6cf6);box-shadow:0 0 10px rgba(61,214,245,.45)}
+.sv-tab{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 8px;border-radius:7px;font-size:9.5px;color:#93a0b6;white-space:nowrap;flex:none}
+.sv-tab.on{background:rgba(61,214,245,.14);color:#c9f3ff;font-weight:600;box-shadow:inset 0 -2px 0 #3dd6f5}
+.sv-ob{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:11px}
+.sv-cover{position:relative;overflow:hidden;border-radius:10px;flex:none;background:linear-gradient(135deg,#3dd6f5 0%,#5b7cfa 42%,#a45cf5 78%,#f05ca8 100%)}
+.sv-cover::after{content:'';position:absolute;left:22%;top:20%;width:56%;height:56%;border-radius:50%;background:radial-gradient(circle at 36% 30%,rgba(255,255,255,.6),rgba(255,255,255,.06) 62%);box-shadow:0 0 0 5px rgba(5,11,22,.3)}
+.sv-div{width:1px;height:15px;background:rgba(255,255,255,.12);flex:none;margin:0 2px}
+.sv-deck{display:flex;align-items:center;gap:4px;padding:5px 8px;background:rgba(8,14,25,.86);border-bottom:1px solid rgba(255,255,255,.09);flex:none}
+.sv-zone{font-size:7.5px;letter-spacing:.12em;text-transform:uppercase;color:rgba(160,180,210,.55);pointer-events:none}
+.sv-rl{display:grid;grid-template-columns:1fr 1fr;gap:.35rem 1.6rem;margin:.55rem 0 0;padding:0;list-style:none;font-size:.8rem;color:var(--text-secondary)}
+.sv-rl b{color:var(--text-primary);font-weight:600}
+.sv-rl .n{display:inline-block;min-width:1.25rem;color:var(--accent);font-weight:700}
+.sv-table{width:100%;border-collapse:collapse;font-size:.8rem;margin-top:.4rem;background:var(--bg-secondary);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.sv-table th,.sv-table td{text-align:left;padding:.4rem .65rem;border-bottom:1px solid var(--border);vertical-align:top;color:var(--text-secondary)}
+.sv-table th{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text-tertiary);background:var(--bg-tertiary)}
+.sv-table td:nth-child(2){color:var(--text-primary);font-weight:500}
+.sv-table tr:last-child td{border-bottom:none}
+.sv-note{font-size:.82rem;color:var(--text-secondary);margin-top:.45rem}
+.sv-note b{color:var(--text-primary)}
+.sv-two{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-top:.5rem}
+.sv-two .sv-win{margin-top:0;height:clamp(250px,30vw,340px)}
+.sv-card{position:relative;overflow:hidden;border-radius:10px;background:linear-gradient(120deg,rgba(91,124,250,.34),rgba(10,17,30,.5) 62%);border:1px solid rgba(255,255,255,.09);padding:9px 10px;display:flex;flex-direction:column;gap:3px;flex:none}
+.sv-art{border-radius:7px;min-height:34px;display:flex;align-items:flex-end;padding:3px 5px;font-size:8px;font-weight:700;color:#05121e}
+.sv-play{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#3dd6f5,#8b6cf6);color:#05101c;font-size:8px;flex:none}
+.sv-primary{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 9px;border-radius:99px;background:linear-gradient(135deg,#3dd6f5,#8b6cf6);color:#05101c;font-size:9px;font-weight:600;white-space:nowrap}
+.sv-outline{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 8px;border-radius:99px;border:1px solid rgba(255,255,255,.16);color:#c6d2e6;font-size:9px;white-space:nowrap}
+.sv-linelist{display:flex;flex-direction:column;gap:5px}
+.sv-hr{height:1px;background:rgba(255,255,255,.08);margin:4px 0}
+.sv-strike{text-decoration:line-through;opacity:.55}
+.sv-badge{display:inline-flex;align-items:center;padding:0 4px;border-radius:3px;background:rgba(61,214,245,.14);color:#9be9fc;font-size:7px;letter-spacing:.03em}
+.sv-old{display:inline-flex;align-items:center;justify-content:center;font-size:7.5px;letter-spacing:.1em;text-transform:uppercase;padding:1px 6px;border-radius:4px;background:rgba(255,140,120,.12);border:1px solid rgba(255,140,120,.35);color:#ffb3a3}
+.sv-new{display:inline-flex;align-items:center;justify-content:center;font-size:7.5px;letter-spacing:.1em;text-transform:uppercase;padding:1px 6px;border-radius:4px;background:rgba(61,214,245,.12);border:1px solid rgba(61,214,245,.35);color:#9be9fc}
+.sv-tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:4px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#aab6cc;font-size:8px;letter-spacing:.04em;white-space:nowrap}
+.sv-toast{position:absolute;right:8px;bottom:8px;width:74px;height:16px;border-radius:5px;background:rgba(12,20,34,.92);border:1px solid rgba(255,255,255,.14);font-size:7px;color:#aab6cc;display:flex;align-items:center;padding:0 5px;}
+.sv-top{position:absolute;left:8px;bottom:8px;width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,#3dd6f5,#8b6cf6);display:flex;align-items:center;justify-content:center;font-size:8px;color:#05101c;}
+</style>
+
+<h2>Section 3 — Page-level layout (headers, primary actions, content start)</h2>
+<p class="subtitle">With the deck owning navigation and the rail owning playback, every page stops carrying global chrome. Each page gets one title row, at most one primary action, secondary actions behind a ⋮ menu, and content starting on a shared left edge. Same components, same copy, same visuals — only what sits where, and what no longer repeats.</p>
+
+<div class="label">The shared page grammar</div>
+<div class="sv-ob" style="padding:10px 12px;margin-top:.4rem;background:rgba(255,255,255,.03);">
+  <div class="sv-row" style="justify-content:space-between;align-items:flex-start;">
+    <div>
+      <div class="sv-caps" style="margin-bottom:3px;">1 · Title row — same gutter on every page</div>
+      <div style="font-size:14px;font-weight:700;line-height:1.1;">Page title</div>
+      <div class="sv-txt" style="font-size:8.5px;margin-top:2px;">optional meta line: count · subtitle · date · signed-in state</div>
+    </div>
+    <div class="sv-row" style="flex:none;padding-top:2px;">
+      <span class="sv-tag">filter / search (page-local)</span>
+      <span class="sv-outline">Secondary</span>
+      <span class="sv-primary">▶ Primary</span>
+      <span class="sv-ico plain">⋮</span>
+    </div>
+  </div>
+  <div class="sv-hr"></div>
+  <div class="sv-caps" style="margin-bottom:3px;">2 · Optional tabs / filter chips row — full width, left edge aligned with title</div>
+  <div class="sv-row" style="gap:4px;"><span class="sv-chip on">All</span><span class="sv-chip">Playlists</span><span class="sv-chip">Albums</span><span class="sv-chip">Artists</span><span class="sv-chip">Songs</span></div>
+  <div class="sv-hr"></div>
+  <div class="sv-caps">3 · Content — existing grids and lists, centered in the stage with the existing max width</div>
+</div>
+<ul class="sv-rl" style="margin-top:.6rem;">
+  <li><b>One primary per page:</b> filled button, right side of the title row. Everything else is an icon button or inside ⋮.</li>
+  <li><b>⋮ overflow opens above the rest,</b> anchored to the header like the deck menus. At most 2 visible secondaries beside the primary.</li>
+  <li><b>One h1 per page</b> at the shared <code>text-2xl</code> size (Home hero and the collection heroes are the two art exceptions, sizes unchanged).</li>
+  <li><b>No page repeats global chrome:</b> no second search box for the app, no second History shortcut, no duplicate Wrapped/Import links.</li>
+  <li><b>Stage is the only scroller.</b> Sticky rows stick to the top of the stage, page gutters stay <code>px-6</code>, bottom padding drops to 32 px since no dock sits below.</li>
+</ul>
+
+<div class="label" style="margin-top:1.6rem;">Home — hero, sticky chips, feed <span class="sv-old" style="margin-left:.4rem;">removed from hero: in-hero search field + history icon</span></div>
+<div class="sv-win" role="img" aria-label="Home page after relayout: hero card with greeting and a single Edit Home button on the right; a sticky row with only mood chips; shelves below">
+  <div class="sv-deck"><span class="sv-brand"><span class="sv-logo"></span>SivMusic</span><span class="sv-tab on">Home</span><span class="sv-tab">Search</span><span class="sv-tab">Library ▾</span><span class="sv-tab">More ▾</span><span style="flex:1"></span><span class="sv-zone">deck</span></div>
+  <div style="display:flex;flex:1;min-height:0;gap:6px;padding:6px;">
+    <div class="sv-ob" style="flex:1;min-width:0;border-radius:10px;display:flex;flex-direction:column;gap:5px;padding:7px;overflow:hidden;position:relative;">
+      <div class="sv-card" style="flex-direction:row;align-items:center;justify-content:space-between;padding:8px 10px;">
+        <div>
+          <div class="sv-caps">Friday, December 18</div>
+          <div style="font-size:13px;font-weight:700;line-height:1.15;margin-top:2px;">Good evening, Alex</div>
+        </div>
+        <div class="sv-row" style="flex:none;"><span class="sv-outline">✎ Edit Home</span></div>
+      </div>
+      <div class="sv-row" style="gap:4px;padding:1px 1px;">
+        <span class="sv-chip on">All</span><span class="sv-chip">Chill</span><span class="sv-chip">Focus</span><span class="sv-chip">Workout</span><span class="sv-chip">Commute</span><span class="sv-chip">Energy</span><span class="sv-dim" style="font-size:8px;margin-left:2px;">← sticky: chips only, scrolls sideways</span>
+      </div>
+      <div class="sv-caps" style="margin-top:1px;">Daily mixes · shelves scroll here</div>
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;flex:1;min-height:0;">
+        <div class="sv-art" style="background:linear-gradient(135deg,#1f8fd6,#3dd6f5);">Mix 1</div>
+        <div class="sv-art" style="background:linear-gradient(135deg,#5b62f0,#9a5cf5);">Mix 2</div>
+        <div class="sv-art" style="background:linear-gradient(135deg,#8b4bf0,#f05ca8);">Mix 3</div>
+        <div class="sv-art" style="background:linear-gradient(135deg,#1fb5c9,#3df5c0);">Mix 4</div>
+        <div class="sv-art" style="background:linear-gradient(135deg,#f0a13d,#f05c7a);">Mix 5</div>
+      </div>
+      <div class="sv-top" title="back to top, bottom-left of stage">↑</div>
+      <div class="sv-toast">toast bottom-right</div>
+    </div>
+  </div>
+</div>
+<ul class="sv-rl" style="margin-top:.5rem;">
+  <li><b>Hero:</b> date line, avatar, greeting stay exactly as placed today; the right side now holds one <b>Edit Home</b> button in place of the search field and history icon.</li>
+  <li><b>Search:</b> the Search tab (and Ctrl+K palette) is the single way in. The duplicate field on Home is gone.</li>
+  <li><b>History:</b> single home in the deck's <b>More ▾</b> menu (added to that list) — no longer duplicated on the hero. Home's Recent shelf still shows recent items inline.</li>
+  <li><b>Edit Home:</b> moves out of the sticky row into the hero; the sticky row becomes chips only and disappears when chips are off in Edit Home (the way back is the hero button).</li>
+  <li><b>Back-to-top:</b> bottom-left inside the stage, so it never fights the bottom-right notification stack.</li>
+  <li><b>Unchanged:</b> Daily mixes, Shortcuts, Recent, Familiar artists, Live, Forgotten favourites, shelf order and Edit Home dialog behavior.</li>
+</ul>
+
+<div class="label" style="margin-top:1.6rem;">Library — one primary, rest in ⋮</div>
+<div class="sv-two">
+  <div class="sv-win" role="img" aria-label="Library header before: title plus four outlined buttons and a sync icon button">
+    <div style="padding:10px 12px;display:flex;flex-direction:column;gap:8px;">
+      <div class="sv-row" style="justify-content:space-between;align-items:flex-start;">
+        <div style="font-size:14px;font-weight:700;">Library</div>
+        <span class="sv-old">before</span>
+      </div>
+      <div class="sv-row" style="flex-wrap:wrap;gap:4px;justify-content:flex-end;">
+        <span class="sv-ico">☁ 3</span><span class="sv-outline">▥ Wrapped</span><span class="sv-outline">◉ Import <span class="sv-badge">EXP</span></span><span class="sv-outline">＋ New playlist</span><span class="sv-outline">✦ Smart playlist</span>
+      </div>
+      <div class="sv-txt" style="font-size:8.5px;">Five competing controls on the title row before the tabs even start.</div>
+      <div class="sv-row" style="gap:4px;"><span class="sv-chip on">▤ All</span><span class="sv-chip">Playlists</span><span class="sv-chip">Albums</span><span class="sv-chip">Artists</span><span class="sv-chip">Songs</span><span class="sv-chip">Uploads</span><span class="sv-chip">Local</span></div>
+    </div>
+  </div>
+  <div class="sv-win" role="img" aria-label="Library header after: title on the left, a single primary New playlist button plus a more menu on the right, tabs below">
+    <div style="padding:10px 12px;display:flex;flex-direction:column;gap:8px;">
+      <div class="sv-row" style="justify-content:space-between;align-items:flex-start;">
+        <div><div style="font-size:14px;font-weight:700;">Library</div><div class="sv-txt" style="font-size:8px;">meta line when signed in</div></div>
+        <div class="sv-row" style="flex:none;"><span class="sv-new" style="margin-right:4px;">after</span><span class="sv-primary">＋ New playlist</span><span class="sv-ico plain">⋮</span></div>
+      </div>
+      <div class="sv-ob" style="padding:6px 8px;font-size:8.5px;display:flex;flex-direction:column;gap:4px;background:rgba(8,14,25,.7);">
+        <span class="sv-dim" style="font-size:7px;letter-spacing:.1em;text-transform:uppercase;">⋮ menu</span>
+        <span>◉ Import from Spotify <span class="sv-badge">EXP</span></span>
+        <span>✦ New smart playlist</span>
+        <span>☁ Sync 3 saved items to YouTube Music <span class="sv-dim">(only when signed in &amp; pending)</span></span>
+      </div>
+      <div class="sv-txt" style="font-size:8.5px;">Wrapped button removed from Library — it lives in the deck's More ▾ menu. Sync keeps its tooltip in the menu row.</div>
+      <div class="sv-row" style="gap:4px;"><span class="sv-chip on">▤ All</span><span class="sv-chip">Playlists</span><span class="sv-chip">Albums</span><span class="sv-chip">Artists</span><span class="sv-chip">Songs</span><span class="sv-chip">Uploads</span><span class="sv-chip">Local</span></div>
+    </div>
+  </div>
+</div>
+<p class="sv-note"><b>Unchanged:</b> the seven tabs and their order, the grids, the empty-state Spotify nudge, uploads sub-tabs. The New Smart Playlist dialog and Import flow fire from the same handlers, just from the menu.</p>
+
+<div class="label" style="margin-top:1.6rem;">Collection heroes — album / playlist (artist keeps its hero, no invented actions)</div>
+<div class="sv-win" style="height:auto;" role="img" aria-label="Collection hero sketch: cover art and title block, meta line, then one action row with Play primary, Shuffle icon and a more menu">
+  <div style="display:flex;flex-direction:column;gap:6px;padding:8px 10px;">
+    <div class="sv-row" style="align-items:flex-end;gap:9px;">
+      <div class="sv-cover" style="width:54px;height:54px;border-radius:8px;"></div>
+      <div style="min-width:0;flex:1;">
+        <div class="sv-caps">Playlist</div>
+        <div style="font-size:14px;font-weight:700;line-height:1.1;">Late Night Drive</div>
+        <div class="sv-txt" style="font-size:8.5px;">42 songs · 2 h 51 min · description clamped to 2 lines with More</div>
+      </div>
+      <div class="sv-row" style="flex:none;padding-bottom:1px;">
+        <span class="sv-primary">▶ Play</span>
+        <span class="sv-ico" style="border-radius:99px;height:20px;">⇄</span>
+        <span class="sv-ico plain">⋮</span>
+      </div>
+    </div>
+    <div class="sv-ob" style="padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px 12px;font-size:8.5px;background:rgba(8,14,25,.7);">
+      <span class="sv-dim" style="font-size:7px;letter-spacing:.1em;text-transform:uppercase;align-self:center;">⋮ menu</span>
+      <span>↻ Sync playlist to library</span><span>✎ Edit playlist</span><span>⤓ Download</span><span>↗ Share / Copy link</span><span style="color:#ffb3a3;">⌫ Delete playlist</span>
+    </div>
+    <div class="sv-txt" style="font-size:8.5px;">Same row on album (Download / Shuffle options / More) and playlist. Sync-to-library leaves the title strip and joins the menu. Primary Play filled, Shuffle as the one icon button beside it — ShuffleMenu keeps the Dynamic option where offered; plain albums omit shuffle when not present today.</div>
+  </div>
+</div>
+
+<div class="label" style="margin-top:1.6rem;">Every page's title row</div>
+<table class="sv-table">
+  <thead><tr><th>Page</th><th>Title row (left)</th><th>Right side — order</th><th>Row below</th></tr></thead>
+  <tbody>
+    <tr><td>Home</td><td>Hero card: date · avatar · greeting</td><td>Edit Home (outline)</td><td>Chips only — sticky (All + moods)</td></tr>
+    <tr><td>Search</td><td>Search <span class="sv-dim">(h1 drops 4xl → shared 2xl)</span></td><td>—</td><td>Search field + filter chips + track-select — sticky as one block (unchanged)</td></tr>
+    <tr><td>Library</td><td>Library</td><td>+ New playlist (primary) · ⋮ (Import from Spotify, New smart playlist, Sync to YouTube Music)</td><td>Seven tabs (unchanged order)</td></tr>
+    <tr><td>Downloads</td><td>Downloads + subtitle</td><td>Play all (primary) · Shuffle (icon) · ⚙ (Download settings popover) · ⋮ (Clear all)</td><td>Status group headings (unchanged) — storage meter stays under the subtitle in the header card</td></tr>
+    <tr><td>History</td><td>History + subtitle / match count</td><td>Filter field (when items exist) · Play all (primary) · Shuffle (icon)</td><td>Sticky day headings (unchanged)</td></tr>
+    <tr><td>Album</td><td>Immersive hero: cover, type, title, meta, description</td><td>Play (primary) · Shuffle/ShuffleMenu (icon) · ⋮ (Download, Share, go to artist, …)</td><td>Track columns + rows (unchanged)</td></tr>
+    <tr><td>Playlist</td><td>Immersive hero: cover, type, title, meta, description</td><td>Play (primary) · Shuffle/ShuffleMenu (icon) · ⋮ (Sync to library, Edit, Download, Share, Delete)</td><td>Track columns + rows, selection bar (unchanged)</td></tr>
+    <tr><td>Artist</td><td>Immersive hero: name, listeners, description + More/Less</td><td>— (none invented)</td><td>Shelves unchanged</td></tr>
+    <tr><td>Import hub</td><td>Import + meta</td><td>— (card-owned actions stay in their cards)</td><td>Spotify import → Playlists → services, same order</td></tr>
+    <tr><td>Stats</td><td>Stats + meta</td><td>Existing range/period control(s), right-aligned</td><td>Sections unchanged: activity · top artists · top songs · top albums · when</td></tr>
+    <tr><td>Wrapped</td><td>Wrapped</td><td>Existing hub actions unchanged</td><td>Cards unchanged</td></tr>
+    <tr><td>List (browse more)</td><td>List title</td><td>—</td><td>Grid unchanged</td></tr>
+    <tr><td>Lyrics editor · Review · Team</td><td colspan="3">Utility pages keep their own back-button headers and two-pane layouts; they only inherit the stage scroll, insets and shared h1 size. No restructuring in this pass.</td></tr>
+  </tbody>
+</table>
+<p class="sv-note"><b>Implementation shape:</b> one small local <code>PageHeader.svelte</code> (title, meta slot, actions snippet, optional overflow menu) used by Search, Library, Downloads, History, Stats, Wrapped, List and Import; Home, collection heroes and utility pages keep their bespoke headers but follow the same action order rule.</p>
+
+<div class="label" style="margin-top:1.6rem;">States &amp; placement rules</div>
+<ul class="sv-rl">
+  <li><b>Empty / loading / error:</b> render inside the content area below the title row, centered, same max width as today; the title row stays visible so the page never jumps its header.</li>
+  <li><b>Downloads settings popover:</b> the existing three controls (offline-only switch, quality segmented, storage budget select) move intact from the full-width strip into an anchored panel opened by ⚙; a dot on ⚙ shows offline-only is on. Clear all stays destructive-styled inside ⋮.</li>
+  <li><b>Signed-out states:</b> Library and History keep their existing sign-in prompts in the content area; the ⋮ shrinks to what applies (no sync row when signed out).</li>
+  <li><b>Long locales:</b> the title row uses <code>min-w-0</code> + truncation on the title, actions never shrink; at 900 px the filter field on History collapses to an icon-triggered input or wraps under the title (test DE/TR/RU).</li>
+  <li><b>Sticky rows:</b> stick to the top of the stage scroller (not the window); search field + chips stick as the existing single block; no new sticky rows added anywhere else.</li>
+  <li><b>Keyboard:</b> every header action stays in DOM order title → filter → actions → ⋮; ⋮ menus use the existing anchored-menu focus trap.</li>
+  <li><b>Motion:</b> unchanged page enter, ⋮/popover motion reuses existing menu transition; nothing new animates layout.</li>
+  <li><b>Watch:</b> the back-to-top button moving to bottom-left; Wrapped/History shortcuts relocating into More ▾ (muscle memory change — one extra click); Downloads settings behind ⚙ (one extra click, but the list gets the full stage).</li>
+</ul>

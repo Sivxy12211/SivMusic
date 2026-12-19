@@ -92,6 +92,7 @@
 		"restore": "Wiederherstellen"
 	},
 	"nav": {
+		"integrations": "Integrations",
 		"home": "Startseite",
 		"search": "Suche",
 		"library": "Bibliothek",
