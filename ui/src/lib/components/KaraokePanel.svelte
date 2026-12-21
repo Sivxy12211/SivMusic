@@ -95,7 +95,7 @@
 
 {#if reason}
 	<div class="border-t px-4 py-3">
-		<div class="flex gap-2.5 rounded-lg bg-muted/60 p-3">
+		<div class="flex gap-2.5 rounded-lg bg-foreground/8 p-3">
 			<HugeiconsIcon icon={Alert02Icon} class="mt-px size-4 shrink-0 text-muted-foreground" />
 			<div class="min-w-0">
 				<p class="text-xs leading-relaxed">{t(`karaoke.unavailable.${reason}`)}</p>
@@ -215,7 +215,7 @@
 			{#each KARAOKE_TIERS as tier (tier.id)}
 				<RadioGroup.Item
 					value={tier.id}
-					class="group flex cursor-pointer flex-col items-start gap-1.5 rounded-lg border px-2.5 py-2 text-left outline-none transition-colors hover:border-foreground/25 focus-visible:ring-2 focus-visible:ring-ring data-checked:border-primary data-checked:bg-primary/8"
+					class="group flex cursor-pointer flex-col items-start gap-1.5 rounded-lg border border-foreground/10 bg-foreground/4 px-2.5 py-2 text-left outline-none transition-colors hover:border-foreground/25 hover:bg-foreground/8 focus-visible:ring-2 focus-visible:ring-ring data-checked:border-primary data-checked:bg-primary/10"
 				>
 					<!-- One to three bars: the tiers' place on the speed-for-quality trade. -->
 					<span class="flex h-3 items-end gap-[2px]" aria-hidden="true">

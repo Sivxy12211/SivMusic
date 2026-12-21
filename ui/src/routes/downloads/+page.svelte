@@ -634,7 +634,7 @@
 {#if confirmRemove}
 	<div class="fixed inset-0 z-[80] flex items-center justify-center p-4">
 		<button
-			class="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
+			class="absolute inset-0 bg-black/50"
 			aria-label={t('common.cancel')}
 			onclick={() => !removing && (confirmRemove = null)}
 		></button>
@@ -642,7 +642,7 @@
 			role="alertdialog"
 			aria-modal="true"
 			aria-labelledby="remove-dl-title"
-			class="relative w-full max-w-sm animate-in rounded-2xl border bg-card p-5 shadow-2xl duration-150 fade-in-0 zoom-in-95"
+			class="relative w-full max-w-sm animate-in rounded-2xl lg-glass lg-glass-pop p-5 text-popover-foreground duration-150 fade-in-0 zoom-in-95"
 		>
 			<h2 id="remove-dl-title" class="font-heading text-base font-bold">{t('downloads.remove_title')}</h2>
 			<p class="mt-1.5 text-sm leading-relaxed text-muted-foreground">
@@ -664,7 +664,7 @@
 {#if confirmClear}
 	<div class="fixed inset-0 z-[80] flex items-center justify-center p-4">
 		<button
-			class="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
+			class="absolute inset-0 bg-black/50"
 			aria-label={t('common.cancel')}
 			onclick={() => !clearing && (confirmClear = false)}
 		></button>
@@ -672,7 +672,7 @@
 			role="alertdialog"
 			aria-modal="true"
 			aria-labelledby="clear-dl-title"
-			class="relative w-full max-w-sm animate-in rounded-2xl border bg-card p-5 shadow-2xl duration-150 fade-in-0 zoom-in-95"
+			class="relative w-full max-w-sm animate-in rounded-2xl lg-glass lg-glass-pop p-5 text-popover-foreground duration-150 fade-in-0 zoom-in-95"
 		>
 			<h2 id="clear-dl-title" class="font-heading text-base font-bold">{t('downloads.clear_title')}</h2>
 			<p class="mt-1.5 text-sm leading-relaxed text-muted-foreground">

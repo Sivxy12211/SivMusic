@@ -742,7 +742,7 @@
 					transition:fly={{ x: 24, duration: 350, easing: cubicOut }}
 					onclick={() => api.nextTrack()}
 					style="bottom:{dockH + 16}px"
-					class="absolute right-8 z-20 flex w-80 cursor-pointer items-center gap-3 rounded-2xl border border-foreground/10 bg-background/80 p-2.5 pr-4 text-left transition-colors hover:bg-background xl:right-14"
+					class="absolute right-8 z-20 flex w-80 cursor-pointer items-center gap-3 rounded-2xl lg-glass lg-glass-pop lg-glass-interactive p-2.5 pr-4 text-left xl:right-14"
 					aria-label="{t('player.up_next')}: {upNext.title}"
 				>
 					{#if upNext.thumbnail}
@@ -1097,7 +1097,7 @@
 		aria-pressed={videoSide() === on}
 		class="cursor-pointer rounded-full px-3.5 py-1 text-sm font-medium transition-colors {videoSide() ===
 		on
-			? 'bg-background text-foreground shadow-sm'
+			? 'bg-foreground/12 text-foreground'
 			: 'text-muted-foreground hover:text-foreground'}"
 	>
 		{label}

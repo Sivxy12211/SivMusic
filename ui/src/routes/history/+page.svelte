@@ -148,9 +148,9 @@
 			<div class="content-in">
 				{#each visible as group (group.title)}
 					<!-- Sticky per bucket, so the day you are reading stays named while you scroll it. The
-					     blur is what keeps the rows legible as they pass underneath. -->
+					     sheet fill is what keeps the rows legible as they pass underneath. -->
 					<h2
-						class="sticky top-0 z-10 mb-1 flex items-baseline gap-3 bg-background/85 py-2 backdrop-blur"
+						class="sticky top-0 z-10 mb-1 flex items-baseline gap-3 lg-sheet py-2"
 					>
 						<span class="font-heading text-lg font-bold tracking-tight">{group.title}</span>
 						<span class="h-px flex-1 bg-border"></span>

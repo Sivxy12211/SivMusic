@@ -243,6 +243,14 @@ for (const token of [
 	'--lg-tint-refract',
 	'--lg-pop-tint',
 	'--lg-tint-clear',
+	'--lg-sheet-tint',
+	'--lg-stage-tint',
+	'--lg-brightness',
+	'--lg-refract-bezel',
+	'--lg-refract-blur',
+	'--lg-refract-dispersion',
+	'--lg-refract-magnify',
+	'--lg-hover-tint',
 	'--lg-rim-1',
 	'--lg-rim-2',
 	'--lg-rim-3',
@@ -260,10 +268,15 @@ for (const token of [
 for (const selector of [
 	'.lg-glass {',
 	'.lg-glass::after {',
+	'.lg-glass-interactive {',
+	'.lg-glass-interactive:hover {',
 	'.lg-glass-capsule {',
 	'.lg-glass-rail {',
 	'.lg-glass-pop {',
 	'.lg-glass-clear {',
+	'.lg-sheet {',
+	'.lg-sheet-strong {',
+	'.lg-stage {',
 	'.lg-glass.is-refracting {',
 	'.lg-glass-pop.is-refracting {',
 	'@media (prefers-reduced-transparency: reduce)',
@@ -272,6 +285,9 @@ for (const selector of [
 ]) {
 	ok(css.includes(selector), `layout.css contains glass selector ${selector}`);
 }
+ok((css.match(/--lg-hover-tint:\s*var\(--lg-tint-thick\)/g) ?? []).length >= 3, 'every glass fallback resets the hover tint to the thick flat fill');
+const hoverIdx = css.indexOf('.lg-glass-interactive:hover {');
+ok(hoverIdx > css.indexOf('.lg-glass.is-refracting {') && hoverIdx < css.indexOf('[data-app-shell]:has([data-np-view])'), 'interactive hover rule follows the refracting rules and precedes the overrides');
 const glassBlock = css.slice(glassStart, css.indexOf('}', glassStart) + 1);
 ok(!/\bposition\s*:/.test(glassBlock), '.lg-glass primitive does not force position');
 ok(/\bbackdrop-filter\s*:/.test(glassBlock) && /-webkit-backdrop-filter\s*:/.test(glassBlock), '.lg-glass sets both prefixed and standard backdrop-filter');
@@ -338,6 +354,30 @@ ok(modePill.includes('lg-glass lg-glass-clear') && !modePill.includes('bg-foregr
 ok(layout.includes("import { refreshRefraction, disposeRefraction } from '$lib/glass/refraction';"), '+layout imports the refraction lifecycle');
 ok(layout.includes('refreshRefraction();') && layout.includes('disposeRefraction();'), '+layout starts and tears down refraction');
 ok((layout.match(/lg-glass lg-glass-pop/g) ?? []).length === 3, 'layout banners and toast use glass pop surfaces');
+const nowPlayingPill = read(join(components, 'NowPlayingPill.svelte'));
+ok(nowPlayingPill.includes('lg-glass lg-glass-pop lg-glass-interactive') && !nowPlayingPill.includes('bg-popover'), 'NowPlayingPill uses interactive glass pop without an opaque fill');
+const trackSelectionBar = read(join(components, 'TrackSelectionBar.svelte'));
+ok(trackSelectionBar.includes('lg-glass lg-glass-pop') && !trackSelectionBar.includes('bg-card'), 'TrackSelectionBar floats on glass pop');
+for (const name of ['FamiliarArtists', 'PortraitCard', 'CommunityCard']) {
+	const file = read(join(components, `${name}.svelte`));
+	ok(!file.includes('backdrop-blur'), `${name} grid artwork controls carry no blur`);
+}
+const miniPlayer = read(join(components, 'MiniPlayer.svelte'));
+ok(miniPlayer.includes('lg-sheet lg-sheet-strong') && !miniPlayer.includes('bg-card'), 'MiniPlayer window uses the strong flat sheet, not an opaque card');
+const theater = stripHtmlComments(read(join(components, 'TheaterMode.svelte')));
+ok(theater.includes('lg-glass lg-glass-pop lg-glass-interactive'), 'Theater up-next plate uses interactive glass pop');
+ok(!theater.includes('backdrop-blur'), 'Theater mode carries no backdrop blur');
+const historyPage = read(join(src, 'routes', 'history', '+page.svelte'));
+ok(historyPage.includes('lg-sheet') && !historyPage.includes('backdrop-blur'), 'History sticky headers use the non-blur sheet');
+const downloadsPage = read(join(src, 'routes', 'downloads', '+page.svelte'));
+ok((downloadsPage.match(/lg-glass lg-glass-pop/g) ?? []).length === 2, 'Downloads confirmation dialogs use glass pop');
+ok(!downloadsPage.includes('backdrop-blur'), 'Downloads overlays carry no blur');
+for (const name of ['HomeLayoutDialog', 'SearchSuggest', 'PlaylistSuggestions']) {
+	const file = read(join(components, `${name}.svelte`));
+	ok(file.includes('lg-glass lg-glass-pop'), `${name} floating panel uses glass pop`);
+}
+const karaokePanel = read(join(components, 'KaraokePanel.svelte'));
+ok(!karaokePanel.includes('bg-muted/60') && karaokePanel.includes('bg-foreground/8'), 'KaraokePanel notice uses a translucent foreground fill');
 const refraction = read(join(here, 'glass', 'refraction.ts'));
 ok(refraction.includes('export function refreshRefraction('), 'refraction exports refreshRefraction');
 ok(refraction.includes('export function disposeRefraction('), 'refraction exports disposeRefraction');

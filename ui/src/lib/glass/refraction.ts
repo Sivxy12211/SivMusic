@@ -142,6 +142,12 @@ function readNumber(el: HTMLElement, name: string, fallback: number): number {
 	return Number.isFinite(value) ? value : fallback;
 }
 
+// Theme tokens hold the lens defaults: changing the theme restyles the bend without a rebuild.
+function readToken(cs: CSSStyleDeclaration, name: string, fallback: number): number {
+	const value = parseFloat(cs.getPropertyValue(name));
+	return Number.isFinite(value) ? value : fallback;
+}
+
 function appendNode(
 	filter: SVGFilterElement,
 	tag: 'feImage' | 'feGaussianBlur' | 'feDisplacementMap' | 'feColorMatrix' | 'feComposite',
@@ -161,18 +167,26 @@ function apply(el: HTMLElement): boolean {
 	const cs = getComputedStyle(el);
 	const radius = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, w / 2, h / 2);
 	const strength = clamp(readNumber(el, 'data-refract', 1), 0, 2);
-	// Rim band: about half the corner radius, capped so the middle stays undistorted.
+	// Rim band: defaults come from the theme token (about half the corner radius),
+	// capped so the middle stays undistorted.
 	const defaultBezel = Math.max(8, Math.min(20, radius * 0.5 || 12));
-	const bezel = Math.min(Math.max(0, readNumber(el, 'data-refract-bezel', defaultBezel)), Math.min(w, h) * 0.32);
+	const tokenBezel = readToken(cs, '--lg-refract-bezel', defaultBezel);
+	const bezel = Math.min(Math.max(0, readNumber(el, 'data-refract-bezel', tokenBezel)), Math.min(w, h) * 0.32);
 	// Regular glass bends a strongly blurred picture; clear glass bends a sharp one, where
 	// letterforms visibly curve at the rim.
 	const isClear = el.classList.contains('lg-glass-clear') || el.classList.contains('glass-clear');
-	const blur = readNumber(el, 'data-refract-blur', isClear ? 0.5 : 10);
-	const dispersion = clamp(readNumber(el, 'data-refract-dispersion', 0.04), 0, 0.2);
-	const magnify = readNumber(el, 'data-refract-magnify', 0);
+	const blur = Math.max(0, readNumber(el, 'data-refract-blur', readToken(cs, '--lg-refract-blur', isClear ? 0.5 : 7)));
+	const dispersion = clamp(
+		readNumber(el, 'data-refract-dispersion', readToken(cs, '--lg-refract-dispersion', 0.06)),
+		0,
+		0.2
+	);
+	const magnify = Math.max(0, readNumber(el, 'data-refract-magnify', readToken(cs, '--lg-refract-magnify', 0.35)));
+	const saturate = clamp(readToken(cs, '--lg-saturate', isClear ? 165 : 160), 100, 250);
+	const brightness = clamp(readToken(cs, '--lg-brightness', 1), 0.8, 1.3);
 	const scale = Math.round(bezel * 1.2 * strength);
 
-	const key = [w, h, radius, bezel, scale, blur, magnify, dispersion].join('|');
+	const key = [w, h, radius, bezel, scale, blur, magnify, dispersion, saturate, brightness].join('|');
 	const previous = states.get(el);
 	if (previous && previous.key === key && document.getElementById(previous.id) && el.classList.contains('is-refracting')) {
 		return true;
@@ -258,7 +272,7 @@ function apply(el: HTMLElement): boolean {
 	}
 	target.appendChild(filter);
 
-	const value = `url(#${id}) blur(${blur}px) saturate(170%)`;
+	const value = `url(#${id}) blur(${blur}px) saturate(${saturate}%) brightness(${brightness})`;
 	el.style.setProperty('backdrop-filter', value);
 	el.style.setProperty('-webkit-backdrop-filter', value);
 	el.classList.add('is-refracting');

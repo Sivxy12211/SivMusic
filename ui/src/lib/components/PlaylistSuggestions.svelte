@@ -337,7 +337,7 @@
      repeats. -->
 {#if dockable && open}
 	<div
-		class="absolute bottom-8 left-6 z-10 flex max-h-[min(36rem,calc(100%-4rem))] w-[30rem] max-w-[calc(100%-3rem)] origin-bottom-left flex-col rounded-2xl border bg-card p-2 pt-3 shadow-xl outline-none"
+		class="absolute bottom-8 left-6 z-10 flex max-h-[min(36rem,calc(100%-4rem))] w-[30rem] max-w-[calc(100%-3rem)] origin-bottom-left flex-col rounded-2xl lg-glass lg-glass-pop p-2 pt-3 outline-none"
 		role="dialog"
 		aria-label={t('library.suggestions')}
 		aria-busy={loading}
@@ -357,7 +357,7 @@
 	<!-- The shelf's own badge until the batch is in, then the next picks' covers: it reads as the
 	     same shelf, pocketed. -->
 	<button
-		class="absolute bottom-8 left-6 z-10 flex h-11 cursor-pointer items-center gap-2.5 rounded-full border bg-card pl-1.5 pr-4 text-sm font-medium shadow-lg transition-colors hover:bg-muted"
+		class="absolute bottom-8 left-6 z-10 flex h-11 cursor-pointer items-center gap-2.5 rounded-full lg-glass lg-glass-pop lg-glass-interactive pl-1.5 pr-4 text-sm font-medium"
 		aria-expanded="false"
 		onclick={() => (open = true)}
 		transition:fade={{ duration: ms(150) }}

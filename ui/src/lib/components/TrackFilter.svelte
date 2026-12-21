@@ -34,7 +34,7 @@
 </script>
 
 <div
-	class="flex items-center gap-2 rounded-full border bg-background/80 py-1.5 pl-3 pr-2 shadow-sm backdrop-blur focus-within:border-accent"
+	class="filter-glass flex items-center gap-2 rounded-full border lg-glass lg-glass-capsule py-1.5 pl-3 pr-2"
 >
 	<HugeiconsIcon
 		icon={SearchList01Icon}
@@ -60,3 +60,10 @@
 		<HugeiconsIcon icon={Cancel01Icon} strokeWidth={2.5} class="h-4 w-4" />
 	</button>
 </div>
+
+<style>
+	.filter-glass:focus-within {
+		box-shadow: var(--lg-shadow-rim), var(--lg-shadow),
+			0 0 0 1px color-mix(in oklab, var(--accent) 70%, transparent);
+	}
+</style>

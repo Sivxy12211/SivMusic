@@ -273,7 +273,7 @@
 >
 	<!-- Now-playing pill: flashes in on a track change and fades after a couple of seconds. -->
 	<div
-		class="ov-pill pointer-events-none absolute left-1/2 top-2 z-20 flex max-w-[86%] -translate-x-1/2 items-center gap-2 rounded-full border border-white/10 bg-[#0F1526]/80 px-3 py-1 text-xs backdrop-blur-md {pill
+		class="ov-pill pointer-events-none absolute left-1/2 top-2 z-20 flex max-w-[86%] -translate-x-1/2 items-center gap-2 rounded-full lg-glass lg-glass-pop px-3 py-1 text-xs {pill
 			? 'ov-pill-on'
 			: ''}"
 		aria-hidden={!pill}
@@ -292,7 +292,7 @@
 		>
 			<button
 				type="button"
-				class="ov-btn"
+				class="ov-btn lg-glass lg-glass-clear"
 				onclick={lockNow}
 				title={t('overlay.lock')}
 				aria-label={t('overlay.lock')}
@@ -301,7 +301,7 @@
 			</button>
 			<button
 				type="button"
-				class="ov-btn gap-1 px-2"
+				class="ov-btn lg-glass lg-glass-clear gap-1 px-2"
 				onclick={cycleLines}
 				title={t('overlay.cycle_lines')}
 				aria-label={t('overlay.lines', { n: settings.lines })}
@@ -311,7 +311,7 @@
 			</button>
 			<button
 				type="button"
-				class="ov-btn"
+				class="ov-btn lg-glass lg-glass-clear"
 				onclick={openSettings}
 				title={t('overlay.settings')}
 				aria-label={t('overlay.settings')}
@@ -320,7 +320,7 @@
 			</button>
 			<button
 				type="button"
-				class="ov-btn hover:!bg-red-500/25 hover:!text-white"
+				class="ov-btn lg-glass lg-glass-clear hover:!bg-red-500/25 hover:!text-white"
 				onclick={closeNow}
 				title={t('overlay.close')}
 				aria-label={t('overlay.close')}
@@ -387,7 +387,7 @@
 	<!-- Lock confirmation: shown for a moment before the window becomes click-through. -->
 	{#if lockToast}
 		<div
-			class="pointer-events-none absolute bottom-2 left-1/2 z-30 -translate-x-1/2 rounded-full border border-white/10 bg-[#0F1526]/90 px-3 py-1 text-[11px] font-medium text-white/80 backdrop-blur-md"
+			class="pointer-events-none absolute bottom-2 left-1/2 z-30 -translate-x-1/2 rounded-full lg-glass lg-glass-pop px-3 py-1 text-[11px] font-medium text-white/85"
 			transition:fade={{ duration: reduced.current ? 0 : 180 }}
 		>
 			{t('overlay.locked_toast')}
@@ -401,15 +401,36 @@
 		--ov-sky: #38bdf8;
 		--ov-violet: #a78bfa;
 		--ov-gradient: linear-gradient(90deg, var(--ov-teal), var(--ov-sky), var(--ov-violet));
+		/* Overlay-local Liquid Glass tokens: the window keeps its own dark palette. */
+		--ov-tint-base: color-mix(in oklab, var(--foreground) 11%, var(--background));
+		--lg-tint: color-mix(in oklab, var(--ov-tint-base) 16%, transparent);
+		--lg-tint-clear: color-mix(in oklab, var(--ov-tint-base) 8%, transparent);
+		--lg-pop-tint: color-mix(in oklab, var(--ov-tint-base) 26%, transparent);
+		--lg-tint-refract: color-mix(in oklab, var(--ov-tint-base) 9%, transparent);
+		--lg-tint-thick: color-mix(in oklab, var(--ov-tint-base) 94%, var(--foreground) 2%);
+		--lg-sheet-tint: color-mix(in oklab, var(--ov-tint-base) 82%, transparent);
+		--lg-stage-tint: color-mix(in oklab, var(--background) 72%, transparent);
+		--lg-rim-1: color-mix(in oklab, #ffffff 34%, transparent);
+		--lg-rim-2: color-mix(in oklab, #ffffff 10%, transparent);
+		--lg-rim-3: color-mix(in oklab, var(--ov-sky) 26%, #ffffff 16%);
+		--lg-sheen-color: #ffffff;
+		--lg-sheen: 0.14;
+		--lg-shadow-rim: inset 0 0.5px 0 color-mix(in oklab, #ffffff 18%, transparent);
+		--lg-shadow: 0 12px 30px -18px rgb(0 0 0 / 0.72), 0 2px 6px -2px rgb(0 0 0 / 0.5);
+		--lg-shadow-float: 0 16px 36px -18px rgb(0 0 0 / 0.78), 0 4px 10px -4px rgb(0 0 0 / 0.55);
+		--lg-shadow-pop: 0 24px 52px -22px rgb(0 0 0 / 0.86), 0 6px 16px -6px rgb(0 0 0 / 0.62);
+		--lg-brightness: 0.95;
+		--lg-blur: 16px;
+		--lg-saturate: 165%;
 	}
 	.ov-bg-transparent {
 		background: transparent;
 	}
 	.ov-bg-blur {
-		background: rgba(7, 11, 22, 0.52);
+		background: color-mix(in oklab, var(--background) 52%, transparent);
 		backdrop-filter: blur(18px) saturate(1.25);
 		-webkit-backdrop-filter: blur(18px) saturate(1.25);
-		box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+		box-shadow: inset 0 0 0 1px color-mix(in oklab, #ffffff 8%, transparent);
 	}
 	.ov-bg-solid {
 		background: linear-gradient(180deg, #101729 0%, #0b1120 100%);
@@ -454,16 +475,13 @@
 		align-items: center;
 		justify-content: center;
 		border-radius: 0.5rem;
-		border: 1px solid rgba(255, 255, 255, 0.1);
-		background: rgba(15, 21, 38, 0.78);
 		color: rgba(255, 255, 255, 0.72);
-		backdrop-filter: blur(10px);
 		transition:
 			background-color 150ms ease,
 			color 150ms ease;
 	}
 	.ov-btn:hover {
-		background: rgba(30, 41, 66, 0.92);
+		background-color: color-mix(in oklab, var(--lg-tint-clear), var(--lg-sheen-color) 10%);
 		color: #fff;
 	}
 	.ov-btn:focus-visible {

@@ -76,7 +76,7 @@
 	}
 
 	const actionClass =
-		'flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border bg-background/80 text-foreground/80 transition-colors hover:bg-primary hover:text-primary-foreground hover:border-primary disabled:cursor-default disabled:opacity-50';
+		'flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-foreground/10 bg-foreground/5 text-muted-foreground transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground disabled:cursor-default disabled:opacity-50';
 </script>
 
 {#if mixes.length}

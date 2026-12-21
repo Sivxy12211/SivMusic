@@ -117,7 +117,7 @@
 		class="pointer-events-none fixed inset-x-0 bottom-28 z-40 flex justify-center"
 	>
 		<div
-			class="pointer-events-auto flex max-w-[min(44rem,calc(100vw-2rem))] flex-col gap-1 rounded-2xl border bg-card px-2 py-2 shadow-lg"
+			class="pointer-events-auto flex max-w-[min(44rem,calc(100vw-2rem))] flex-col gap-1 rounded-2xl lg-glass lg-glass-pop px-2 py-2"
 			data-track-selection
 		>
 			<div class="flex flex-wrap items-center justify-center gap-1" role="group" aria-label={t('selection.actions')}>

@@ -134,7 +134,7 @@
      (the compositor can't round an undecorated window for us — same trick as the main window). -->
 <div
 	data-tauri-drag-region="deep"
-	class="group relative flex h-screen w-screen select-none overflow-hidden rounded-2xl border border-border/60 bg-card text-foreground"
+	class="group relative flex h-screen w-screen select-none overflow-hidden rounded-2xl border lg-sheet lg-sheet-strong text-foreground"
 >
 	{#if compact}
 		<!-- Compact: what's playing and the transport, nothing else. The cover runs edge to edge on the
@@ -258,7 +258,7 @@
 		     Compact has no shade over its cover, so the button brings its own. -->
 		<button
 			class="absolute left-2 top-2 z-10 flex size-6 cursor-pointer items-center justify-center rounded-md text-white/60 opacity-0 transition hover:bg-white/15 hover:text-white focus-visible:shown group-hover:shown {compact
-				? 'bg-black/40'
+				? 'bg-black/45'
 				: ''}"
 			onclick={() => api.closeMini().catch(() => {})}
 			title={t('common.back')}

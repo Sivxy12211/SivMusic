@@ -345,7 +345,7 @@
 				data-app-stage
 				class="relative flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl border {video.hole
 					? 'border-transparent bg-transparent'
-					: 'border-border/60 bg-background'}"
+					: 'border-border/60 lg-stage'}"
 			>
 				<!-- dragScroll: dragging a card up to home's Shortcuts grid has to be possible from
 				     anywhere in the feed, so aiming at the top edge scrolls this container while

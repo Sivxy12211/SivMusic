@@ -792,10 +792,10 @@
 	border-radius: 9999px;
 }
 .theme-material [data-app-shell]:not([data-video-hole]) {
-	background: var(--sidebar);
+	background-color: color-mix(in oklab, var(--sidebar) 86%, transparent);
 }
 .theme-material [data-app-stage]:not(.border-transparent) {
-	background: var(--background);
+	background-color: var(--lg-stage-tint);
 	border-color: transparent;
 	border-radius: 1.5rem;
 }
@@ -1129,8 +1129,9 @@
    Hover/active motion is transform-only and gated on prefers-reduced-motion. */
 :is(.theme-aurora, .theme-aurora-day) [data-app-shell] {
 	background:
-		radial-gradient(58% 46% at 8% -8%, color-mix(in oklab, var(--aurora-teal) 15%, transparent), transparent 70%),
-		radial-gradient(48% 40% at 96% 2%, color-mix(in oklab, var(--aurora-violet) 13%, transparent), transparent 72%),
+		radial-gradient(58% 46% at 8% -8%, color-mix(in oklab, var(--aurora-teal) 22%, transparent), transparent 70%),
+		radial-gradient(48% 40% at 96% 2%, color-mix(in oklab, var(--aurora-violet) 19%, transparent), transparent 72%),
+		radial-gradient(52% 44% at 62% 108%, color-mix(in oklab, var(--aurora-sky) 16%, transparent), transparent 74%),
 		var(--background);
 }
 :is(.theme-aurora, .theme-aurora-day) header[data-tauri-drag-region] {
@@ -1982,11 +1983,18 @@ input[type='range'].range:active::-webkit-slider-thumb {
    ========================================================================== */
 
 :root {
-	--lg-tint: color-mix(in oklab, var(--card) 70%, transparent);
+	--lg-tint: color-mix(in oklab, var(--card) 16%, transparent);
 	--lg-tint-thick: color-mix(in oklab, var(--card) 95%, var(--foreground) 2%);
-	--lg-tint-refract: color-mix(in oklab, var(--card) 44%, transparent);
-	--lg-pop-tint: color-mix(in oklab, var(--popover) 90%, transparent);
-	--lg-tint-clear: color-mix(in oklab, var(--card) 38%, transparent);
+	--lg-tint-refract: color-mix(in oklab, var(--card) 9%, transparent);
+	--lg-pop-tint: color-mix(in oklab, var(--popover) 22%, transparent);
+	--lg-tint-clear: color-mix(in oklab, var(--card) 8%, transparent);
+	--lg-sheet-tint: color-mix(in oklab, var(--card) 84%, transparent);
+	--lg-stage-tint: color-mix(in oklab, var(--background) 74%, transparent);
+	--lg-brightness: 1.06;
+	--lg-refract-bezel: 10px;
+	--lg-refract-blur: 6px;
+	--lg-refract-dispersion: 0.07;
+	--lg-refract-magnify: 0.4;
 	--lg-rim-1: color-mix(in oklab, var(--card) 96%, transparent);
 	--lg-rim-2: color-mix(in oklab, var(--foreground) 9%, transparent);
 	--lg-rim-3: color-mix(in oklab, var(--card) 78%, var(--primary) 22%);
@@ -2004,11 +2012,18 @@ input[type='range'].range:active::-webkit-slider-thumb {
 }
 
 .dark {
-	--lg-tint: color-mix(in oklab, var(--card) 66%, transparent);
+	--lg-tint: color-mix(in oklab, var(--card) 15%, transparent);
 	--lg-tint-thick: color-mix(in oklab, var(--card) 94%, var(--foreground) 4%);
-	--lg-tint-refract: color-mix(in oklab, var(--card) 44%, transparent);
-	--lg-pop-tint: color-mix(in oklab, var(--popover) 90%, transparent);
-	--lg-tint-clear: color-mix(in oklab, var(--card) 42%, transparent);
+	--lg-tint-refract: color-mix(in oklab, var(--card) 8%, transparent);
+	--lg-pop-tint: color-mix(in oklab, var(--popover) 23%, transparent);
+	--lg-tint-clear: color-mix(in oklab, var(--card) 7%, transparent);
+	--lg-sheet-tint: color-mix(in oklab, var(--card) 82%, transparent);
+	--lg-stage-tint: color-mix(in oklab, var(--background) 72%, transparent);
+	--lg-brightness: 0.95;
+	--lg-refract-bezel: 10px;
+	--lg-refract-blur: 7px;
+	--lg-refract-dispersion: 0.06;
+	--lg-refract-magnify: 0.35;
 	--lg-rim-1: color-mix(in oklab, var(--foreground) 44%, transparent);
 	--lg-rim-2: color-mix(in oklab, var(--foreground) 9%, transparent);
 	--lg-rim-3: color-mix(in oklab, var(--foreground) 18%, var(--primary) 24%);
@@ -2024,11 +2039,18 @@ input[type='range'].range:active::-webkit-slider-thumb {
 
 /* Aurora is always dark; its rims borrow the tri-gradient's endpoints. */
 .theme-aurora {
-	--lg-tint: color-mix(in oklab, var(--card) 62%, transparent);
+	--lg-tint: color-mix(in oklab, var(--card) 14%, transparent);
 	--lg-tint-thick: color-mix(in oklab, var(--card) 94%, var(--foreground) 3%);
-	--lg-tint-refract: color-mix(in oklab, var(--card) 40%, transparent);
-	--lg-pop-tint: color-mix(in oklab, var(--popover) 88%, transparent);
-	--lg-tint-clear: color-mix(in oklab, var(--card) 44%, transparent);
+	--lg-tint-refract: color-mix(in oklab, var(--card) 8%, transparent);
+	--lg-pop-tint: color-mix(in oklab, var(--popover) 22%, transparent);
+	--lg-tint-clear: color-mix(in oklab, var(--card) 8%, transparent);
+	--lg-sheet-tint: color-mix(in oklab, var(--card) 78%, transparent);
+	--lg-stage-tint: color-mix(in oklab, var(--background) 66%, transparent);
+	--lg-brightness: 0.96;
+	--lg-refract-bezel: 10px;
+	--lg-refract-blur: 7px;
+	--lg-refract-dispersion: 0.07;
+	--lg-refract-magnify: 0.4;
 	--lg-rim-1: color-mix(in oklab, color-mix(in oklab, var(--aurora-teal) 45%, var(--aurora-sky) 55%) 52%, transparent);
 	--lg-rim-2: color-mix(in oklab, var(--foreground) 9%, transparent);
 	--lg-rim-3: color-mix(in oklab, var(--aurora-violet) 38%, var(--foreground) 18%);
@@ -2047,11 +2069,18 @@ input[type='range'].range:active::-webkit-slider-thumb {
 
 /* Aurora Day is always light, even under html.dark; keep its rim and sheen light. */
 .theme-aurora-day {
-	--lg-tint: color-mix(in oklab, var(--card) 68%, transparent);
+	--lg-tint: color-mix(in oklab, var(--card) 16%, transparent);
 	--lg-tint-thick: color-mix(in oklab, var(--card) 96%, var(--foreground) 2%);
-	--lg-tint-refract: color-mix(in oklab, var(--card) 40%, transparent);
-	--lg-pop-tint: color-mix(in oklab, var(--popover) 90%, transparent);
-	--lg-tint-clear: color-mix(in oklab, var(--card) 34%, transparent);
+	--lg-tint-refract: color-mix(in oklab, var(--card) 9%, transparent);
+	--lg-pop-tint: color-mix(in oklab, var(--popover) 24%, transparent);
+	--lg-tint-clear: color-mix(in oklab, var(--card) 8%, transparent);
+	--lg-sheet-tint: color-mix(in oklab, var(--card) 84%, transparent);
+	--lg-stage-tint: color-mix(in oklab, var(--background) 74%, transparent);
+	--lg-brightness: 1.05;
+	--lg-refract-bezel: 10px;
+	--lg-refract-blur: 6px;
+	--lg-refract-dispersion: 0.07;
+	--lg-refract-magnify: 0.4;
 	--lg-rim-1: color-mix(in oklab, var(--card) 98%, transparent);
 	--lg-rim-2: color-mix(in oklab, var(--foreground) 10%, transparent);
 	--lg-rim-3: color-mix(in oklab, var(--card) 70%, var(--primary) 30%);
@@ -2071,11 +2100,18 @@ input[type='range'].range:active::-webkit-slider-thumb {
 /* AMOLED keeps its pure-black canvas: glass borrows the foreground for every
    rim, sheen and shadow or a black card would render no material at all. */
 .theme-amoled {
-	--lg-tint: color-mix(in oklab, var(--card) 64%, var(--foreground) 3%);
+	--lg-tint: color-mix(in oklab, var(--card) 14%, var(--foreground) 3%);
 	--lg-tint-thick: color-mix(in oklab, var(--card) 94%, var(--foreground) 4%);
-	--lg-tint-refract: color-mix(in oklab, var(--card) 42%, var(--foreground) 2%);
-	--lg-pop-tint: color-mix(in oklab, var(--popover) 90%, var(--foreground) 2%);
-	--lg-tint-clear: color-mix(in oklab, var(--card) 42%, var(--foreground) 2%);
+	--lg-tint-refract: color-mix(in oklab, var(--card) 8%, var(--foreground) 2%);
+	--lg-pop-tint: color-mix(in oklab, var(--popover) 22%, var(--foreground) 2%);
+	--lg-tint-clear: color-mix(in oklab, var(--card) 7%, var(--foreground) 2%);
+	--lg-sheet-tint: color-mix(in oklab, var(--card) 80%, var(--foreground) 3%);
+	--lg-stage-tint: color-mix(in oklab, var(--background) 66%, transparent);
+	--lg-brightness: 0.94;
+	--lg-refract-bezel: 10px;
+	--lg-refract-blur: 7px;
+	--lg-refract-dispersion: 0.06;
+	--lg-refract-magnify: 0.35;
 	--lg-rim-1: color-mix(in oklab, var(--foreground) 42%, transparent);
 	--lg-rim-2: color-mix(in oklab, var(--foreground) 9%, transparent);
 	--lg-rim-3: color-mix(in oklab, var(--foreground) 20%, transparent);
@@ -2093,14 +2129,16 @@ input[type='range'].range:active::-webkit-slider-thumb {
    something to blur without replacing the theme's own background colour. */
 html:not(.theme-aurora):not(.theme-aurora-day):not(.theme-amoled) [data-app-shell] {
 	background-image:
-		radial-gradient(60rem 40rem at 12% -10%, color-mix(in oklab, var(--primary) 14%, transparent), transparent 70%),
-		radial-gradient(52rem 36rem at 92% 0%, color-mix(in oklab, var(--foreground) 6%, transparent), transparent 72%);
+		radial-gradient(60rem 40rem at 10% -12%, color-mix(in oklab, var(--primary) 20%, transparent), transparent 70%),
+		radial-gradient(46rem 34rem at 92% 4%, color-mix(in oklab, var(--primary) 12%, transparent), transparent 72%),
+		radial-gradient(50rem 38rem at 50% 112%, color-mix(in oklab, var(--foreground) 8%, transparent), transparent 74%);
 }
 
 /* --- Material primitives -------------------------------------------------- */
 
 .lg-glass {
 	isolation: isolate;
+	--lg-hover-tint: color-mix(in oklab, var(--lg-tint), var(--lg-sheen-color) 10%);
 	border-color: transparent;
 	background-color: var(--lg-tint);
 	background-image: linear-gradient(
@@ -2109,9 +2147,16 @@ html:not(.theme-aurora):not(.theme-aurora-day):not(.theme-amoled) [data-app-shel
 		color-mix(in oklab, var(--lg-sheen-color) calc(var(--lg-sheen) * 18%), transparent) 34%,
 		transparent 62%
 	);
-	-webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
-	backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+	-webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) brightness(var(--lg-brightness));
+	backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) brightness(var(--lg-brightness));
 	box-shadow: var(--lg-shadow-rim), var(--lg-shadow);
+}
+
+/* Hover lift for tappable glass pills: brightens the tint without thickening it. */
+.lg-glass-interactive {
+	transition:
+		background-color var(--motion-standard) var(--ease-out),
+		box-shadow var(--motion-standard) var(--ease-out);
 }
 
 /* Specular rim: a 1px gradient mask, brightest upper-left, faint mid-way,
@@ -2146,6 +2191,7 @@ html:not(.theme-aurora):not(.theme-aurora-day):not(.theme-amoled) [data-app-shel
 .lg-glass-pop {
 	--lg-blur: 24px;
 	--lg-saturate: 160%;
+	--lg-hover-tint: color-mix(in oklab, var(--lg-pop-tint), var(--lg-sheen-color) 10%);
 	background-color: var(--lg-pop-tint);
 	box-shadow: var(--lg-shadow-rim), var(--lg-shadow-pop);
 }
@@ -2153,17 +2199,47 @@ html:not(.theme-aurora):not(.theme-aurora-day):not(.theme-amoled) [data-app-shel
 .lg-glass-clear {
 	--lg-blur: 14px;
 	--lg-saturate: 165%;
+	--lg-refract-blur: 0.5px;
+	--lg-hover-tint: color-mix(in oklab, var(--lg-tint-clear), var(--lg-sheen-color) 10%);
 	background-color: var(--lg-tint-clear);
 	box-shadow: var(--lg-shadow-rim), var(--lg-shadow-float);
+}
+
+/* Non-blur material: the same rim, sheen and depth without a live backdrop-filter,
+   so sheets that scroll (sticky headers, side columns, theater plates) stay cheap. */
+.lg-sheet {
+	isolation: isolate;
+	background-color: var(--lg-sheet-tint);
+	background-image: linear-gradient(
+		180deg,
+		color-mix(in oklab, var(--lg-sheen-color) calc(var(--lg-sheen) * 55%), transparent) 0%,
+		transparent 48%
+	);
+	border-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+	box-shadow: var(--lg-shadow-rim), var(--lg-shadow);
+}
+.lg-sheet-strong {
+	background-color: var(--lg-tint-thick);
+	background-image: none;
+}
+/* The stage sheet sits over the shell's ambient wash; no blur, just a translucent tint. */
+.lg-stage {
+	background-color: var(--lg-stage-tint);
 }
 
 /* While the Chromium refraction filter bends the backdrop, thin the tint so
    the bent picture reads; menus keep their text-heavy tint. */
 .lg-glass.is-refracting {
+	--lg-hover-tint: color-mix(in oklab, var(--lg-tint-refract), var(--lg-sheen-color) 10%);
 	background-color: var(--lg-tint-refract);
 }
 .lg-glass-pop.is-refracting {
 	background-color: var(--lg-pop-tint);
+}
+/* Declared after the refracting rules so a hovered pill keeps its own lift rather
+   than snapping back to the default tint. */
+.lg-glass-interactive:hover {
+	background-color: var(--lg-hover-tint);
 }
 
 /* The full Now Playing view covers the rail; while it is mounted the rail's
@@ -2186,12 +2262,20 @@ html:not(.theme-aurora):not(.theme-aurora-day):not(.theme-amoled) [data-app-shel
 	.lg-glass-clear {
 		-webkit-backdrop-filter: none !important;
 		backdrop-filter: none !important;
+		--lg-hover-tint: var(--lg-tint-thick);
 		background-color: var(--lg-tint-thick);
 		background-image: none;
 		box-shadow: var(--lg-shadow-rim), var(--lg-shadow);
 	}
 	.lg-glass::after {
 		display: none;
+	}
+	.lg-sheet {
+		background-color: var(--lg-tint-thick);
+		background-image: none;
+	}
+	.lg-stage {
+		background-color: var(--background);
 	}
 }
 
@@ -2203,6 +2287,7 @@ html:not(.theme-aurora):not(.theme-aurora-day):not(.theme-amoled) [data-app-shel
 	.lg-glass-pop,
 	.lg-glass-pop.is-refracting,
 	.lg-glass-clear {
+		--lg-hover-tint: var(--lg-tint-thick);
 		background-color: var(--lg-tint-thick);
 		background-image: none;
 	}
@@ -2212,6 +2297,14 @@ html:not(.theme-aurora):not(.theme-aurora-day):not(.theme-amoled) [data-app-shel
 	.lg-glass {
 		box-shadow: inset 0 0 0 1px var(--foreground), var(--lg-shadow);
 	}
+	.lg-sheet {
+		background-color: var(--lg-tint-thick);
+		background-image: none;
+		box-shadow: inset 0 0 0 1px var(--foreground), var(--lg-shadow);
+	}
+	.lg-stage {
+		background-color: var(--background);
+	}
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -2220,12 +2313,20 @@ html:not(.theme-aurora):not(.theme-aurora-day):not(.theme-amoled) [data-app-shel
 	.lg-glass-capsule,
 	.lg-glass-pop,
 	.lg-glass-clear {
+		--lg-hover-tint: var(--lg-tint-thick);
 		background-color: var(--lg-tint-thick);
 		background-image: none;
 		box-shadow: var(--lg-shadow-rim), var(--lg-shadow);
 	}
 	.lg-glass::after {
 		display: none;
+	}
+	.lg-sheet {
+		background-color: var(--lg-tint-thick);
+		background-image: none;
+	}
+	.lg-stage {
+		background-color: var(--background);
 	}
 }
 

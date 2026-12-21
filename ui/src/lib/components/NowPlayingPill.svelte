@@ -20,7 +20,7 @@
 	transition:fade={{ duration: reducedMotion.current ? 0 : 150 }}
 >
 	<button
-		class="pointer-events-auto flex cursor-pointer items-center gap-1.5 rounded-full border bg-popover px-3 py-1.5 text-xs font-medium text-popover-foreground shadow-lg hover:bg-accent"
+		class="pointer-events-auto flex cursor-pointer items-center gap-1.5 rounded-full lg-glass lg-glass-pop lg-glass-interactive px-3 py-1.5 text-xs font-medium text-popover-foreground"
 		{onclick}
 	>
 		<!-- altIcon/showAlt: `icon` is frozen at mount. -->

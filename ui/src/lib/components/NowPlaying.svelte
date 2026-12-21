@@ -98,7 +98,7 @@
 		big
 			? 'flex-1'
 			: stage
-				? 'w-[clamp(10.625rem,34%,15.625rem)] shrink-0 border-l border-foreground/10 bg-background/55'
+				? 'w-[clamp(10.625rem,34%,15.625rem)] shrink-0 border-l lg-sheet'
 				: 'w-full md:w-[22rem] xl:w-[26rem]'
 	);
 	/** The picture's box, for the ambient light to glow around. */
@@ -302,7 +302,7 @@
 {#snippet volPlate()}
 	<div
 		transition:fade={{ duration: 120 }}
-		class="pointer-events-none absolute left-3 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center gap-2 rounded-full border bg-popover/90 px-2 py-3 text-popover-foreground"
+		class="pointer-events-none absolute left-3 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center gap-2 rounded-full lg-glass lg-glass-pop px-2 py-3 text-popover-foreground"
 	>
 		<HugeiconsIcon
 			icon={VolumeHighIcon}
@@ -787,7 +787,7 @@
 								playlistId={playback.queue.sourceId}
 								queueIndex={playback.queue.currentIndex}
 								onAdd={() => openAddToPlaylist(currentSong!)}
-								triggerClass="absolute right-3 bottom-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-background/90 text-foreground opacity-0 shadow-md transition hover:bg-background hover:shown focus-visible:shown cursor-pointer"
+								triggerClass="absolute right-3 bottom-3 z-10 flex h-8 w-8 items-center justify-center rounded-full lg-glass lg-glass-pop lg-glass-interactive text-popover-foreground opacity-0 hover:shown focus-visible:shown cursor-pointer"
 							/>
 						{/if}
 						<!-- On plates, since they sit over whatever frame happens to be showing. -->
@@ -798,7 +798,7 @@
 									type="button"
 									onclick={() => pickVersion(!videoSide())}
 									aria-label={showVideo() ? t('a11y.show_artwork') : t('a11y.show_video')}
-									class="cursor-pointer rounded-md bg-black/40 p-1.5 text-white/70 transition-colors hover:text-white"
+									class="cursor-pointer rounded-md lg-glass lg-glass-pop lg-glass-interactive p-1.5 text-popover-foreground"
 								>
 									<!-- icon swap via altIcon/showAlt: `icon` is frozen at mount -->
 									<HugeiconsIcon
@@ -819,7 +819,7 @@
 									}}
 									aria-label={t('player.fullscreen_video')}
 									title="{t('player.fullscreen_video')} (F)"
-									class="cursor-pointer rounded-md bg-black/40 p-1.5 text-white/70 transition-colors hover:text-white"
+									class="cursor-pointer rounded-md lg-glass lg-glass-pop lg-glass-interactive p-1.5 text-popover-foreground"
 								>
 									<HugeiconsIcon icon={FullScreenIcon} class="h-4 w-4" />
 								</button>
