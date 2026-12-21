@@ -697,7 +697,8 @@ fn x11_reachable() -> bool {
         if open.is_null() || close.is_null() {
             return false;
         }
-        let (open, close): (Open, Close) = (std::mem::transmute(open), std::mem::transmute(close));
+        let open: Open = std::mem::transmute::<*mut c_void, Open>(open);
+        let close: Close = std::mem::transmute::<*mut c_void, Close>(close);
         let dpy = open(std::ptr::null());
         if dpy.is_null() {
             return false;
