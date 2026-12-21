@@ -11,18 +11,14 @@ fn main() {
 
 #[cfg(windows)]
 fn find_rc() -> Option<PathBuf> {
-    for base in [
-        r"C:\Program Files (x86)\Windows Kits\10\bin",
-        r"C:\Program Files\Windows Kits\10\bin",
-    ] {
+    for base in
+        [r"C:\Program Files (x86)\Windows Kits\10\bin", r"C:\Program Files\Windows Kits\10\bin"]
+    {
         let Ok(entries) = std::fs::read_dir(base) else {
             continue;
         };
-        let mut dirs: Vec<PathBuf> = entries
-            .flatten()
-            .map(|e| e.path())
-            .filter(|p| p.is_dir())
-            .collect();
+        let mut dirs: Vec<PathBuf> =
+            entries.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
         dirs.sort();
         for dir in dirs.iter().rev() {
             let cand = dir.join("x64").join("rc.exe");

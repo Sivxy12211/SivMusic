@@ -4,27 +4,38 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 use super::context::Context;
 
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum StringOrI64 {
+    String(String),
+    I64(i64),
+}
+
+fn parse_i64(s: String) -> Result<i64, String> {
+    s.trim().parse::<i64>().map_err(|e| e.to_string())
+}
+
 /// Some innertube clients (VISIONOS, ANDROID_VR, IOS) send numeric fields like `bitrate` as
 /// JSON strings instead of numbers. Accept either so a client quirk doesn't fail the whole
 /// response and force a fallback.
 fn deserialize_i64_lenient<'de, D: Deserializer<'de>>(deserializer: D) -> Result<i64, D::Error> {
-    #[derive(Deserialize)]
-    #[serde(untagged)]
-    enum StringOrI64 {
-        String(String),
-        I64(i64),
-    }
     match StringOrI64::deserialize(deserializer)? {
-        StringOrI64::String(s) => s.parse().map_err(serde::de::Error::custom),
+        StringOrI64::String(s) => parse_i64(s).map_err(serde::de::Error::custom),
         StringOrI64::I64(n) => Ok(n),
     }
 }
 
-/// Option variant — `expiresInSeconds` comes back as the string `"21540"` on every client.
+/// Option variant — `expiresInSeconds` comes back as the string `"21540"` on every client, and
+/// some responses send an explicit `null`. The untagged enum alone rejects `null`, which would
+/// fail the whole response; accept it as absent.
 fn deserialize_opt_i64_lenient<'de, D: Deserializer<'de>>(
     deserializer: D,
 ) -> Result<Option<i64>, D::Error> {
-    deserialize_i64_lenient(deserializer).map(Some)
+    match Option::<StringOrI64>::deserialize(deserializer)? {
+        None => Ok(None),
+        Some(StringOrI64::String(s)) => parse_i64(s).map(Some).map_err(serde::de::Error::custom),
+        Some(StringOrI64::I64(n)) => Ok(Some(n)),
+    }
 }
 
 /// `/player` request body. context/03.
@@ -451,6 +462,28 @@ mod tests {
         assert_eq!(sd.expires_in_seconds, Some(21540));
         assert_eq!(sd.adaptive_formats[0].bitrate, 141210);
         assert!(find_format(&sd, AudioQuality::High).is_some());
+    }
+
+    /// An explicit `"expiresInSeconds": null` must read as absent, not reject the response.
+    #[test]
+    fn streaming_data_null_expiry_parses_as_absent() {
+        let json = r#"{
+            "playabilityStatus": { "status": "OK" },
+            "streamingData": {
+                "expiresInSeconds": null,
+                "adaptiveFormats": [{
+                    "itag": 251,
+                    "url": "https://example.com/a",
+                    "mimeType": "audio/webm; codecs=\"opus\"",
+                    "bitrate": 141210,
+                    "audioQuality": "AUDIO_QUALITY_MEDIUM"
+                }]
+            }
+        }"#;
+        let resp: PlayerResponse = serde_json::from_str(json).unwrap();
+        let sd = resp.streaming_data.unwrap();
+        assert_eq!(sd.expires_in_seconds, None);
+        assert_eq!(sd.adaptive_formats[0].bitrate, 141210);
     }
 
     /// A dubbed video lists each language at the same qualities; the higher-bitrate dub must not

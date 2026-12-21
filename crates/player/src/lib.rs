@@ -243,6 +243,9 @@ const REVERB_PRESETS: [(&str, &[u8]); 6] = [
 /// one it always was (the lookahead goes into mpv's own playlist, gaplessly).
 struct Decks {
     af: Mutex<AudioFilters>,
+    /// Serializes effect updates (snapshot, mpv probes, commit). Kept apart from `af` so readers
+    /// (`playback_params`, `eq_settings`, the event pump) never wait on a filter probe.
+    af_update: Mutex<()>,
     /// Last committed tempo as f64 bits; the event pump must not wait on effect updates.
     speed_bits: AtomicU64,
     a: Arc<Mpv>,
@@ -288,6 +291,10 @@ struct Decks {
     /// A preload that arrived mid-fade. The idle deck is the one still fading *out*, so loading
     /// over it would cut the fade short: the ramp thread picks this up when it is done.
     pending: Mutex<Option<String>>,
+    /// Serializes a deck swap with `play`/`pause`/`toggle`/`set_loop_file`. `pending` used to
+    /// double as this lock, which held those callers for the swap's mpv round-trips; it now only
+    /// guards the URL and the `fading`/manual-arm handoff, briefly and never across an mpv call.
+    swap: Mutex<()>,
     /// repeat-one. mpv restarts the file instead of ending it, so such a track must never fade
     /// into the one behind it. Mirrored here because the trigger runs on the event thread, where
     /// asking mpv for a property can stall the pump.
@@ -529,6 +536,7 @@ impl Player {
                 reverb: Reverb::default(),
                 eq: EqSettings::default(),
             }),
+            af_update: Mutex::new(()),
             speed_bits: AtomicU64::new(1.0_f64.to_bits()),
             a: a.clone(),
             b: OnceLock::new(),
@@ -545,6 +553,7 @@ impl Player {
             fading: AtomicBool::new(false),
             fade_gen: AtomicU64::new(0),
             pending: Mutex::new(None),
+            swap: Mutex::new(()),
             loop_file: AtomicBool::new(false),
             live_url: Mutex::new(None),
             cache_dir: cache_dir.to_owned(),
@@ -971,7 +980,7 @@ impl Player {
 
     pub fn play(&self) -> Result<(), Error> {
         // Under the swap lock, like `pause` and `toggle`: see `start_crossfade`.
-        let _swap = self.decks.pending.lock().unwrap();
+        let _swap = self.decks.swap.lock().unwrap();
         self.mpv().set_property("pause", false)?;
         self.note_manual_fade_pause();
         Ok(())
@@ -982,7 +991,7 @@ impl Player {
     /// silence for the rest of the fade. Every pause in the app comes through here, media keys and
     /// MPRIS included.
     pub fn pause(&self) -> Result<(), Error> {
-        let _swap = self.decks.pending.lock().unwrap();
+        let _swap = self.decks.swap.lock().unwrap();
         self.cancel_fade();
         self.mpv().set_property("pause", true)?;
         self.note_manual_fade_pause();
@@ -992,7 +1001,7 @@ impl Player {
     /// Play/pause. Same reason as [`Self::pause`]: only one deck would answer the cycle. (A fade
     /// can't be running while paused, so this is a no-op on the way back up.)
     pub fn toggle(&self) -> Result<(), Error> {
-        let _swap = self.decks.pending.lock().unwrap();
+        let _swap = self.decks.swap.lock().unwrap();
         self.cancel_fade();
         self.mpv().command("cycle", &["pause"])?;
         self.note_manual_fade_pause();
@@ -1014,7 +1023,7 @@ impl Player {
         // Under the swap lock, which `start_crossfade` flips the active deck and writes this same
         // property under: without it a toggle landing mid-swap was applied to the deck being faded
         // out and lost.
-        let _swap = self.decks.pending.lock().unwrap();
+        let _swap = self.decks.swap.lock().unwrap();
         self.decks.loop_file.store(on, Ordering::Relaxed);
         set_deck_loop_file(self.mpv(), on)
     }
@@ -1116,19 +1125,33 @@ impl Player {
 
     /// Tempo, 0.5–2.0. Rubber Band time-stretches without shifting pitch whenever speed != 1.
     pub fn set_speed(&self, speed: f64) -> Result<(), Error> {
+        let _update = self.decks.af_update.lock().unwrap();
         let af = *self.decks.af.lock().unwrap();
-        self.set_playback_params(speed, af.semitones, af.reverb)
+        self.set_playback_params_locked(speed, af.semitones, af.reverb)
     }
 
-    /// Pitch shift in semitones, −12..=12 (one octave either way), via the rubberband filter.
+    /// Pitch shift in semitones, -12..=12 (one octave either way), via the rubberband filter.
     /// Independent of [`Self::set_speed`]: the same Rubber Band filter handles both controls.
     pub fn set_pitch(&self, semitones: i32) -> Result<(), Error> {
+        let _update = self.decks.af_update.lock().unwrap();
         let af = *self.decks.af.lock().unwrap();
-        self.set_playback_params(af.speed, semitones, af.reverb)
+        self.set_playback_params_locked(af.speed, semitones, af.reverb)
     }
 
     /// One serialized, rollback-safe update on both decks.
     pub fn set_playback_params(
+        &self,
+        speed: f64,
+        semitones: i32,
+        reverb: Reverb,
+    ) -> Result<(), Error> {
+        let _update = self.decks.af_update.lock().unwrap();
+        self.set_playback_params_locked(speed, semitones, reverb)
+    }
+
+    /// Caller holds `af_update`; `af` is only taken briefly to snapshot and commit, never across
+    /// a filter probe or the mpv `af` calls.
+    fn set_playback_params_locked(
         &self,
         speed: f64,
         semitones: i32,
@@ -1148,11 +1171,10 @@ impl Player {
         {
             return Err(Error::InvalidParams);
         }
-        let mut af = self.decks.af.lock().unwrap();
         if reverb.enabled && reverb.wet != 0 {
             ensure_reverb_asset(&self.decks, reverb.preset)?;
         }
-        let previous = *af;
+        let previous = *self.decks.af.lock().unwrap();
         let wanted = AudioFilters { speed, semitones, reverb, ..previous };
         for deck in 0..2 {
             // Audible Reverb embeds a fixed tempo in lavfi; other speed updates retain stretch state.
@@ -1174,7 +1196,7 @@ impl Player {
                 return Err(e);
             }
         }
-        *af = wanted;
+        *self.decks.af.lock().unwrap() = wanted;
         self.decks.speed_bits.store(speed.to_bits(), Ordering::Relaxed);
         Ok(())
     }
@@ -1204,8 +1226,8 @@ impl Player {
     /// Replace the equalizer settings atomically on both decks, rolling back on refusal.
     pub fn set_eq(&self, eq: EqSettings) -> Result<(), Error> {
         eq.validate()?;
-        let mut af = self.decks.af.lock().unwrap();
-        let previous = *af;
+        let _update = self.decks.af_update.lock().unwrap();
+        let previous = *self.decks.af.lock().unwrap();
         if previous.eq == eq {
             return Ok(());
         }
@@ -1218,7 +1240,7 @@ impl Player {
                 return Err(e);
             }
         }
-        *af = wanted;
+        *self.decks.af.lock().unwrap() = wanted;
         Ok(())
     }
 
@@ -1619,7 +1641,7 @@ fn event_loop(mut ev: EventContext, deck: usize, decks: Arc<Decks>) {
                         name: "paused-for-cache",
                         change: PropertyData::Flag(true),
                         ..
-                    } if starve.dry(std::time::Instant::now()) && !on_air => {
+                    } if !on_air && starve.dry(std::time::Instant::now()) => {
                         Some(PlayerEvent::Starving(path.clone()))
                     }
                     Event::PropertyChange {
@@ -1795,13 +1817,18 @@ fn set_headers(mpv: &Mpv, headers: &HashMap<String, String>) -> Result<(), Error
 /// [`Player::set_gain`] for a named deck, so a fade can set the incoming track's gain while the
 /// outgoing one keeps its own.
 fn set_deck_gain(decks: &Decks, deck: usize, gain_db: Option<f64>) -> Result<(), Error> {
-    let mut af = decks.af.lock().unwrap();
-    let previous = af.gain[deck];
-    af.gain[deck] = gain_db;
-    if let Err(e) = apply_filters(decks, deck, &af) {
-        af.gain[deck] = previous;
-        return Err(e);
-    }
+    let _update = decks.af_update.lock().unwrap();
+    let previous = *decks.af.lock().unwrap();
+    let wanted = AudioFilters {
+        gain: {
+            let mut gain = previous.gain;
+            gain[deck] = gain_db;
+            gain
+        },
+        ..previous
+    };
+    apply_filters(decks, deck, &wanted)?;
+    *decks.af.lock().unwrap() = wanted;
     Ok(())
 }
 
@@ -1814,8 +1841,12 @@ fn set_deck_loop_file(mpv: &Mpv, on: bool) -> Result<(), Error> {
 
 /// Load `url` on the idle deck, paused and silent, ready for [`start_crossfade`] to bring it up.
 fn preload(decks: &Decks, mpv: &Arc<Mpv>, url: &str) -> Result<(), Error> {
-    let mut af = decks.af.lock().unwrap();
-    af.gain[decks.idle_deck()] = af.gain[decks.active.load(Ordering::SeqCst)];
+    let _update = decks.af_update.lock().unwrap();
+    {
+        let mut af = decks.af.lock().unwrap();
+        af.gain[decks.idle_deck()] = af.gain[decks.active.load(Ordering::SeqCst)];
+    }
+    drop(_update);
     let src = decks.active_mpv();
     for key in INHERITED {
         if let Ok(v) = src.get_property::<String>(key) {
@@ -1943,30 +1974,28 @@ fn start_crossfade(decks: &Arc<Decks>, from: usize, t: Transition) {
     // cancel landing in between would be captured as the current value and never noticed.
     let gen = decks.fade_gen.load(Ordering::SeqCst);
     let play = {
-        // Under the lock `enqueue` reads `fading` and the arm under: the arm has to stay up until
-        // `fading` is, or a lookahead can preload over the track this swap is about to play.
-        // `set_loop_file` writes the same property to the same deck under it, so a toggle landing
-        // here is either seen by the read below or lands on the deck that is left playing.
-        // `pause`, `play` and `toggle` take it too, through the unpause below: a pause lands
-        // either before the swap, on the outgoing deck where `play` reads it, or after it, where
-        // it finds the fade running and the incoming deck already unpaused.
-        let _swap = decks.pending.lock().unwrap();
-        decks.manual_fade_ms.store(0, Ordering::Release);
+        // The swap lock is held across the deck swap and its mpv reads/writes so
+        // `play`/`pause`/`toggle`/`set_loop_file` land wholly before or after it. `pending` is
+        // only the brief `fading`/arm handoff that `enqueue` and `finish_fade` share, never held
+        // across an mpv call.
+        let swap = decks.swap.lock().unwrap();
+        let paused = {
+            let _pending = decks.pending.lock().unwrap();
+            decks.manual_fade_ms.store(0, Ordering::Release);
+            let paused = !t.advance && decks.manual_fade_paused.swap(false, Ordering::AcqRel);
+            decks.active.store(1 - from, Ordering::SeqCst);
+            // Last, and a release store: whoever sees `fading` set has already seen the swap. The
+            // loop write below runs an mpv call, and publishing the fade before it left a window
+            // where `is_crossfading()` was true while the old deck was still the live one.
+            decks.fading.store(true, Ordering::Release);
+            paused
+        };
         // Repeat-one can be switched while the track is still opening, so the deck taking over is
         // told here, just before it is heard, rather than only when it was loaded.
         if let Err(e) = set_deck_loop_file(&incoming, decks.loop_file.load(Ordering::Relaxed)) {
             tracing::warn!(error = %e, "incoming deck refused its loop setting");
         }
-        // A manual change leaves the incoming deck paused when the user paused while it was
-        // opening. Read here, under the lock `play` and `pause` update it under: read earlier, a
-        // play pressed in between was lost and the picked track stayed silent.
-        let paused = !t.advance && decks.manual_fade_paused.swap(false, Ordering::AcqRel);
         let play = !paused && !out.get_property::<bool>("pause").unwrap_or(false);
-        decks.active.store(1 - from, Ordering::SeqCst);
-        // Last, and a release store: whoever sees `fading` set has already seen the swap. The loop
-        // write above runs an mpv call, and publishing the fade before it left a window where
-        // `is_crossfading()` was true while the old deck was still the live one.
-        decks.fading.store(true, Ordering::Release);
         video::deck_swapped(decks);
         // Back on the real device (see `preload`). mpv reopens the output from where the null one
         // had prefilled to, 0.2 s into the track, so seek back to where it starts: a preload never
@@ -1986,6 +2015,7 @@ fn start_crossfade(decks: &Arc<Decks>, from: usize, t: Transition) {
         if play {
             let _ = incoming.set_property("pause", false);
         }
+        drop(swap);
         play
     };
     if t.advance {

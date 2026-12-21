@@ -167,6 +167,10 @@ pub fn prepare_instrumental_with_limit(
     let mut left = Vec::new();
     let mut right = Vec::new();
 
+    if !matches!(spec.bits_per_sample, 8 | 16 | 24 | 32) {
+        anyhow::bail!("Unsupported WAV bit depth: {}", spec.bits_per_sample);
+    }
+
     match spec.sample_format {
         hound::SampleFormat::Float => {
             let samples: Result<Vec<f32>, _> = reader.samples::<f32>().collect();

@@ -333,7 +333,7 @@ impl MdxModel {
         mixture_l[trim..trim + l].copy_from_slice(mix[0]);
         mixture_r[trim..trim + l].copy_from_slice(mix[1]);
 
-        let step = ((1.0 - overlap) * chunk_size as f32) as usize;
+        let step = chunk_step(chunk_size, overlap)?;
 
         let mut result_l = vec![0.0f32; mixture_len];
         let mut result_r = vec![0.0f32; mixture_len];
@@ -543,9 +543,32 @@ fn newly_final(chunks: &[(usize, usize)], done: &[bool], k: usize) -> Vec<(usize
     out
 }
 
+/// Frames between the starts of consecutive chunks. Rejects values that would stall the loop
+/// (`step == 0`) or break `newly_final`'s at-most-two-coverers invariant (`overlap > 0.5`).
+fn chunk_step(chunk_size: usize, overlap: f32) -> anyhow::Result<usize> {
+    if !overlap.is_finite() || !(0.0..=0.5).contains(&overlap) {
+        anyhow::bail!("overlap must be finite and within 0.0..=0.5, got {overlap}");
+    }
+    let step = ((1.0 - overlap) * chunk_size as f32) as usize;
+    if step == 0 {
+        anyhow::bail!("chunk step is zero for chunk size {chunk_size} and overlap {overlap}");
+    }
+    Ok(step)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn invalid_overlap_is_rejected() {
+        for overlap in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY, -0.1, 0.51, 1.0] {
+            assert!(chunk_step(1024 * 255, overlap).is_err(), "overlap {overlap}");
+        }
+        assert_eq!(chunk_step(1000, 0.0).unwrap(), 1000);
+        assert_eq!(chunk_step(1000, 0.5).unwrap(), 500);
+        assert!(chunk_step(0, 0.0).is_err());
+    }
 
     /// Whatever chunk the stream starts in, every output frame is emitted exactly once, and only
     /// once nothing else covers it.

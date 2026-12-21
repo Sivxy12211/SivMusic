@@ -66,21 +66,30 @@ fn parse_extinf(rest: &str) -> (i64, Option<String>, Option<String>) {
     }
 }
 
+/// True for `C:`, `C:\x` and `C:/x` regardless of the host platform.
+fn is_drive_qualified(s: &str) -> bool {
+    let b = s.as_bytes();
+    b.len() >= 2
+        && b[0].is_ascii_alphabetic()
+        && b[1] == b':'
+        && (b.len() == 2 || b[2] == b'/' || b[2] == b'\\')
+}
+
+/// True for `/C:/x` and `/C:\x` (the shape `file:///C:/x` collapses to).
+fn is_slash_drive_qualified(s: &str) -> bool {
+    s.len() >= 3 && s.as_bytes()[0] == b'/' && is_drive_qualified(&s[1..])
+}
+
 /// Resolve one playlist line against the list's directory.
 fn resolve_path(raw: &str, base_dir: &Path) -> PathBuf {
     let cleaned = unquote(raw);
-    // `file:///C:/x` / `file:///home/x` is a common export shape.
-    let cleaned = strip_directive(cleaned, "file:///")
-        .map(|_| &cleaned["file:///".len()..])
-        .unwrap_or(cleaned);
-    // `/C:/x` (from file:///C:/x on Windows) is drive-qualified once the leading slash is gone.
-    let bytes = cleaned.as_bytes();
-    let drive_path = bytes.len() >= 3
-        && bytes[0] == b'/'
-        && bytes[1].is_ascii_alphabetic()
-        && bytes[2] == b':'
-        && (bytes.len() == 3 || bytes[3] == b'/');
-    let cleaned = if drive_path { &cleaned[1..] } else { cleaned };
+    // `file:///C:/x` and `file:///home/x` are common export shapes. Strip only the scheme:
+    // the remaining `/C:/x` is normalised below, while `/home/x` stays a POSIX absolute path.
+    let cleaned = strip_directive(cleaned, "file://").unwrap_or(cleaned);
+    // A Windows path stays absolute even when the playlist is read on Linux/macOS; joining it
+    // against the list's directory would produce `C:\Lists/C:\Music\x.mp3`.
+    let drive_path = is_drive_qualified(cleaned) || is_slash_drive_qualified(cleaned);
+    let cleaned = if is_slash_drive_qualified(cleaned) { &cleaned[1..] } else { cleaned };
     let p = Path::new(cleaned);
     if p.is_absolute() || drive_path {
         p.to_path_buf()
@@ -129,6 +138,11 @@ fn one_line(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// File paths keep their internal spaces and tabs; only CR/LF can break the line format.
+fn path_line(s: &str) -> String {
+    s.chars().filter(|c| *c != '\r' && *c != '\n').collect()
+}
+
 /// `#EXTM3U`, optional `#PLAYLIST:`, then `#EXTINF:<secs>,<artist> - <title>` + path per song.
 /// CRLF endings and optional UTF-8 BOM (`\u{feff}`) for Windows players.
 pub fn serialize(name: Option<&str>, songs: &[M3uSong], bom: bool) -> String {
@@ -153,7 +167,7 @@ pub fn serialize(name: Option<&str>, songs: &[M3uSong], bom: bool) -> String {
         } else {
             format!("{artist} - {title}")
         };
-        out.push_str(&format!("#EXTINF:{secs},{display}\r\n{}\r\n", one_line(&s.path)));
+        out.push_str(&format!("#EXTINF:{secs},{display}\r\n{}\r\n", path_line(&s.path)));
     }
     out
 }
@@ -256,6 +270,28 @@ mod tests {
         let parsed = parse(&text, Path::new("C:\\"));
         assert_eq!(parsed.entries[0].artist.as_deref(), Some("A B"));
         assert_eq!(parsed.entries[0].title.as_deref(), Some("T X"));
+    }
+
+    #[test]
+    fn paths_keep_spaces_tabs_and_strip_line_breaks() {
+        let songs = vec![M3uSong {
+            path: "/music/Artist  Name/tab\there.mp3".into(),
+            duration_secs: 5,
+            artist: "A".into(),
+            title: "B".into(),
+        }];
+        let text = serialize(None, &songs, false);
+        assert!(text.contains("\r\n/music/Artist  Name/tab\there.mp3\r\n"));
+        assert_eq!(text.lines().count(), 3);
+        let songs = vec![M3uSong {
+            path: "/music/line\nbreak\r.mp3".into(),
+            duration_secs: 5,
+            artist: "A".into(),
+            title: "B".into(),
+        }];
+        let text = serialize(None, &songs, false);
+        assert!(text.contains("\r\n/music/linebreak.mp3\r\n"));
+        assert_eq!(text.lines().count(), 3);
     }
 
     #[test]

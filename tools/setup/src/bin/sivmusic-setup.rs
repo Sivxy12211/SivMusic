@@ -127,9 +127,7 @@ fn reg_pv_installed(key: &str) -> bool {
                     return false;
                 }
                 let _kind = parts.next();
-                parts
-                    .next()
-                    .is_some_and(|version| !version.is_empty() && version != "0.0.0.0")
+                parts.next().is_some_and(|version| !version.is_empty() && version != "0.0.0.0")
             })
         }
         _ => false,
@@ -166,13 +164,11 @@ fn install_webview2_runtime() -> Result<(), String> {
         Ok(s) if s.success() => Ok(()),
         Ok(s) => Err(format!(
             "the Microsoft Edge WebView2 Runtime installer exited with {}.",
-            s.code()
-                .map(|c| c.to_string())
-                .unwrap_or_else(|| "no exit code".to_string())
+            s.code().map(|c| c.to_string()).unwrap_or_else(|| "no exit code".to_string())
         )),
-        Err(e) => Err(format!(
-            "could not start the Microsoft Edge WebView2 Runtime installer: {e}"
-        )),
+        Err(e) => {
+            Err(format!("could not start the Microsoft Edge WebView2 Runtime installer: {e}"))
+        }
     }
 }
 
@@ -234,7 +230,8 @@ fn copy_with_progress(
 }
 
 fn do_install(dir: &Path, progress: &dyn Fn(u32, &str)) -> Result<(), String> {
-    std::fs::create_dir_all(dir).map_err(|e| format!("could not create the install folder: {e}"))?;
+    std::fs::create_dir_all(dir)
+        .map_err(|e| format!("could not create the install folder: {e}"))?;
     progress(4, "Preparing\u{2026}");
     progress(6, "Checking Microsoft Edge WebView2 Runtime\u{2026}");
     if !webview2_installed() {
@@ -245,7 +242,15 @@ fn do_install(dir: &Path, progress: &dyn Fn(u32, &str)) -> Result<(), String> {
         }
     }
     progress(24, "Copying SivMusic\u{2026}");
-    copy_with_progress(dir, "SivMusic.exe", "Copying SivMusic\u{2026}", PAYLOAD_MAIN, 24, 24, progress)?;
+    copy_with_progress(
+        dir,
+        "SivMusic.exe",
+        "Copying SivMusic\u{2026}",
+        PAYLOAD_MAIN,
+        24,
+        24,
+        progress,
+    )?;
     copy_with_progress(
         dir,
         "libmpv-2.dll",
@@ -257,7 +262,8 @@ fn do_install(dir: &Path, progress: &dyn Fn(u32, &str)) -> Result<(), String> {
     )?;
     progress(76, "Copying the Microsoft Visual C++ runtime\u{2026}");
     let vc_dir = dir.join("vcruntime");
-    std::fs::create_dir_all(&vc_dir).map_err(|e| format!("could not create vcruntime folder: {e}"))?;
+    std::fs::create_dir_all(&vc_dir)
+        .map_err(|e| format!("could not create vcruntime folder: {e}"))?;
     write_payload(&vc_dir, "msvcp140.dll", PAYLOAD_MSVCP140)?;
     write_payload(&vc_dir, "msvcp140_1.dll", PAYLOAD_MSVCP140_1)?;
     write_payload(&vc_dir, "vcruntime140.dll", PAYLOAD_VCRUNTIME140)?;
@@ -270,24 +276,21 @@ fn do_install(dir: &Path, progress: &dyn Fn(u32, &str)) -> Result<(), String> {
     progress(90, "Creating shortcuts\u{2026}");
     let exe = dir.join("SivMusic.exe");
     if let Some(link) = start_menu_link() {
-        make_shortcut(&link, &exe, dir);
+        make_shortcut(&link, &exe, dir)?;
     }
     if let Some(link) = desktop_link() {
-        make_shortcut(&link, &exe, dir);
+        make_shortcut(&link, &exe, dir)?;
     }
     progress(95, "Registering SivMusic\u{2026}");
-    reg_add("DisplayName", APP_NAME);
-    reg_add("DisplayVersion", env!("CARGO_PKG_VERSION"));
-    reg_add("Publisher", APP_NAME);
-    reg_add("InstallLocation", &dir.display().to_string());
-    reg_add("DisplayIcon", &format!("{},0", exe.display()));
+    reg_add("DisplayName", APP_NAME)?;
+    reg_add("DisplayVersion", env!("CARGO_PKG_VERSION"))?;
+    reg_add("Publisher", APP_NAME)?;
+    reg_add("InstallLocation", &dir.display().to_string())?;
+    reg_add("DisplayIcon", &format!("{},0", exe.display()))?;
     reg_add(
         "UninstallString",
-        &format!(
-            "\"{}\" --uninstall",
-            dir.join("sivmusic-uninstall.exe").display()
-        ),
-    );
+        &format!("\"{}\" --uninstall", dir.join("sivmusic-uninstall.exe").display()),
+    )?;
     progress(100, "Finishing\u{2026}");
     Ok(())
 }
@@ -322,10 +325,9 @@ fn run_install_ui() -> Result<(), String> {
     event_loop.run(move |event, _target, control_flow| {
         *control_flow = ControlFlow::Wait;
         match event {
-            Event::WindowEvent {
-                event: WindowEvent::CloseRequested,
-                ..
-            } => *control_flow = ControlFlow::Exit,
+            Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => {
+                *control_flow = ControlFlow::Exit
+            }
             Event::UserEvent(UserEvent::Ipc(msg)) => match msg.as_str() {
                 "install" => {
                     let thread_proxy = proxy.clone();
@@ -344,7 +346,9 @@ fn run_install_ui() -> Result<(), String> {
                     *control_flow = ControlFlow::Exit;
                 }
                 "uninstall" => {
-                    spawn_uninstall_now(&dir2);
+                    if let Err(e) = spawn_uninstall_now(&dir2) {
+                        eprintln!("{e}");
+                    }
                     *control_flow = ControlFlow::Exit;
                 }
                 "close" => *control_flow = ControlFlow::Exit,

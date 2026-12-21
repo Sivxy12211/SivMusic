@@ -43,16 +43,36 @@ foreach ($rel in $payloads) {
 }
 
 # WebView2 Evergreen bootstrapper - not committed (gitignored), downloaded on demand.
+# Pin the exact bytes: the setup exe embeds this file and runs it as the installer.
+$wv2Sha256 = 'aa0d34bc63ae42c4f6164c2ee6ecfdf573004a2d073234ef23394a8d8ada2577'
 $wv2 = Join-Path $root 'tools\setup\assets\MicrosoftEdgeWebview2Setup.exe'
-if (-not (Test-Path -LiteralPath $wv2) -or (Get-Item -LiteralPath $wv2).Length -lt 1000000) {
+function Get-Sha256Hex([string]$path) {
+    (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+$wv2Ok = $false
+if ((Test-Path -LiteralPath $wv2) -and (Get-Item -LiteralPath $wv2).Length -ge 1000000) {
+    $wv2Ok = (Get-Sha256Hex $wv2) -eq $wv2Sha256
+}
+if (-not $wv2Ok) {
     Write-Host '  downloading Microsoft Edge WebView2 bootstrapper...'
     New-Item -ItemType Directory -Force -Path (Split-Path $wv2 -Parent) | Out-Null
-    Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $wv2 -MaximumRedirection 10 -UseBasicParsing
-    if (-not (Test-Path -LiteralPath $wv2) -or (Get-Item -LiteralPath $wv2).Length -lt 1000000) {
+    $wv2Tmp = "$wv2.download"
+    Remove-Item -LiteralPath $wv2Tmp -Force -ErrorAction SilentlyContinue
+    Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $wv2Tmp -MaximumRedirection 10 -UseBasicParsing
+    if (-not (Test-Path -LiteralPath $wv2Tmp) -or (Get-Item -LiteralPath $wv2Tmp).Length -lt 1000000) {
+        Remove-Item -LiteralPath $wv2Tmp -Force -ErrorAction SilentlyContinue
         throw 'WebView2 bootstrapper download failed'
     }
+    $got = Get-Sha256Hex $wv2Tmp
+    if ($got -ne $wv2Sha256) {
+        Remove-Item -LiteralPath $wv2Tmp -Force -ErrorAction SilentlyContinue
+        throw "WebView2 bootstrapper sha256 mismatch (got $got, expected $wv2Sha256)"
+    }
+    Move-Item -LiteralPath $wv2Tmp -Destination $wv2 -Force
+    $wv2Ok = $true
 }
-Write-Host ("  bootstrapper {0} bytes" -f (Get-Item -LiteralPath $wv2).Length)
+if (-not $wv2Ok) { throw 'WebView2 bootstrapper verification failed' }
+Write-Host ("  bootstrapper {0} bytes sha256 {1}" -f (Get-Item -LiteralPath $wv2).Length, $wv2Sha256)
 
 # The tiny uninstall companion must exist first because sivmusic-setup embeds it.
 Write-Host 'building sivmusic-uninstall...'

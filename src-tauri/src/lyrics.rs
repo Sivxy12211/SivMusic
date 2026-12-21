@@ -1249,21 +1249,21 @@ fn parse_lrc_time(tag: &str) -> Option<u64> {
             let digits: String = f.chars().filter(char::is_ascii_digit).take(3).collect();
             let val: u64 = digits.parse().ok()?;
             match digits.len() {
-                1 => val * 100,
-                2 => val * 10,
+                1 => val.checked_mul(100)?,
+                2 => val.checked_mul(10)?,
                 _ => val,
             }
         }
         None => 0,
     };
-    Some((m * 60 + s) * 1000 + ms)
+    m.checked_mul(60)?.checked_add(s)?.checked_mul(1000)?.checked_add(ms)
 }
 
 /// `"3:21"` / `"1:02:03"` → seconds.
 fn duration_str_secs(s: &str) -> Option<f64> {
     let mut total: u64 = 0;
     for part in s.split(':') {
-        total = total * 60 + part.trim().parse::<u64>().ok()?;
+        total = total.checked_mul(60)?.checked_add(part.trim().parse::<u64>().ok()?)?;
     }
     (total > 0).then_some(total as f64)
 }

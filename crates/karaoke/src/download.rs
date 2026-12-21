@@ -181,10 +181,31 @@ pub async fn fetch(
 
         let status = response.status().as_u16();
         let append = match status {
-            206 if have > 0 => true,
             200 => {
                 have = 0;
                 false
+            }
+            // Only continue the kept prefix when the server confirms the range it is sending
+            // starts exactly where the prefix ends and belongs to the expected file.
+            206 if have > 0 => {
+                let cr = response
+                    .headers()
+                    .get(reqwest::header::CONTENT_RANGE)
+                    .and_then(|v| v.to_str().ok());
+                match cr.and_then(|v| parse_content_range(v).ok()) {
+                    Some((start, end, total))
+                        if start == have && start <= end && total == src.size && end < total =>
+                    {
+                        true
+                    }
+                    _ => {
+                        drop(response);
+                        let _ = tokio::fs::remove_file(part).await;
+                        return Err(Error::Network(
+                            "206 response does not match the resumed prefix".into(),
+                        ));
+                    }
+                }
             }
             // The kept prefix no longer fits (e.g. the file changed upstream): start over next time.
             416 => {
@@ -272,6 +293,9 @@ fn parse_content_range(s: &str) -> Result<(u64, u64, u64), ()> {
     let (start, end) = range.split_once('-').ok_or(())?;
     let start: u64 = start.parse().map_err(|_| ())?;
     let end: u64 = end.parse().map_err(|_| ())?;
+    if start > end || end >= total {
+        return Err(());
+    }
     Ok((start, end, total))
 }
 
@@ -320,8 +344,12 @@ async fn fetch_slice(
         if let Ok((start, end, total)) = parse_content_range(cr_val) {
             total_file_len = total;
             let len = end - start + 1;
-            if expected.is_none() {
-                expected = Some(len);
+            match expected {
+                None => expected = Some(len),
+                Some(exp) if exp != len => {
+                    return Err(Error::Network("Content-Range does not match request".into()));
+                }
+                Some(_) => {}
             }
         }
     }
@@ -433,6 +461,8 @@ mod tests {
         Ranges,
         /// Always the whole file with 200.
         IgnoresRange,
+        /// Replies 206 with the whole file and a Content-Range starting at 0.
+        RangeFromStart,
         /// Sends this many bytes, then closes the connection.
         CutAfter(usize),
         /// Sends the headers and this many bytes, then goes silent (keeps the socket open).
@@ -475,6 +505,13 @@ mod tests {
                     (Mode::IgnoresRange, _) => {
                         (0, body.len().saturating_sub(1), "".to_string(), "200 OK", true)
                     }
+                    (Mode::RangeFromStart, _) => (
+                        0,
+                        body.len().saturating_sub(1),
+                        format!("bytes 0-{}/{}", body.len().saturating_sub(1), body.len()),
+                        "206 Partial Content",
+                        true,
+                    ),
                     (_, None) => (0, body.len().saturating_sub(1), "".to_string(), "200 OK", true),
                     (_, Some(r)) => {
                         let r = r.trim();
@@ -539,7 +576,7 @@ mod tests {
                 );
                 if send_body {
                     match mode {
-                        Mode::Ranges | Mode::IgnoresRange => {
+                        Mode::Ranges | Mode::IgnoresRange | Mode::RangeFromStart => {
                             let _ = stream.write_all(slice);
                         }
                         Mode::CutAfter(k) => {
@@ -628,6 +665,37 @@ mod tests {
         fetch(&client, &src, &part, &dest, quick(), &cancel, |_| {}).await.unwrap();
         assert_eq!(std::fs::read(&dest).unwrap(), data);
         assert_eq!(server.ranges.lock().unwrap().as_slice(), &[None, Some("70000-".into())]);
+    }
+
+    #[test]
+    fn content_range_must_be_ordered_and_inside_total() {
+        assert_eq!(parse_content_range("bytes 0-9/10"), Ok((0, 9, 10)));
+        assert!(parse_content_range("bytes 10-0/10").is_err());
+        assert!(parse_content_range("bytes 0-10/10").is_err());
+        assert!(parse_content_range("bytes 0-9/*").is_err());
+        assert!(parse_content_range("bytes 0-9/9").is_err());
+    }
+
+    #[tokio::test]
+    async fn a_206_that_does_not_match_the_resumed_prefix_is_discarded() {
+        let data = body();
+        let server = serve(data.clone(), vec![Mode::RangeFromStart]);
+        let (part, dest) = paths("bad206");
+        std::fs::write(&part, &data[..70_000]).unwrap();
+        let hash = sha(&data);
+        let got = fetch(
+            &reqwest::Client::new(),
+            &source(&server.url, &data, &hash),
+            &part,
+            &dest,
+            quick(),
+            &Cancel::new(),
+            |_| {},
+        )
+        .await;
+        assert!(matches!(got, Err(Error::Network(_))), "{got:?}");
+        assert!(!part.exists(), "mismatched prefix is discarded");
+        assert!(!dest.exists());
     }
 
     #[tokio::test]

@@ -703,6 +703,8 @@ fn extract_archive_entry<R: Read>(
     pf: &PartFile,
     dest_dir: &Path,
 ) -> Result<(), crate::runtime::Unavailable> {
+    const MAX_ENTRY_SIZE: u64 = 512 * 1024 * 1024;
+    let cap = if pf.size != 0 { pf.size.min(MAX_ENTRY_SIZE) } else { MAX_ENTRY_SIZE };
     let dest_path = dest_dir.join(pf.dest);
     let part_path = dest_dir.join(format!("{}.part", pf.dest));
 
@@ -718,17 +720,29 @@ fn extract_archive_entry<R: Read>(
     let mut size = 0u64;
     let mut buf = [0u8; 8192];
     loop {
-        let n = reader
-            .read(&mut buf)
-            .map_err(|e| crate::runtime::Unavailable::LoadFailed(e.to_string()))?;
+        let n = match reader.read(&mut buf) {
+            Ok(n) => n,
+            Err(e) => {
+                drop(part_file);
+                let _ = std::fs::remove_file(&part_path);
+                return Err(crate::runtime::Unavailable::LoadFailed(e.to_string()));
+            }
+        };
         if n == 0 {
             break;
         }
-        size += n as u64;
+        size = size.saturating_add(n as u64);
+        if size > cap {
+            drop(part_file);
+            let _ = std::fs::remove_file(&part_path);
+            return Err(crate::runtime::Unavailable::Corrupt(pf.dest.into()));
+        }
         hasher.update(&buf[..n]);
-        part_file
-            .write_all(&buf[..n])
-            .map_err(|e| crate::runtime::Unavailable::LoadFailed(e.to_string()))?;
+        if let Err(e) = part_file.write_all(&buf[..n]) {
+            drop(part_file);
+            let _ = std::fs::remove_file(&part_path);
+            return Err(crate::runtime::Unavailable::LoadFailed(e.to_string()));
+        }
     }
     drop(part_file);
 
@@ -745,8 +759,10 @@ fn extract_archive_entry<R: Read>(
         }
     }
 
-    std::fs::rename(&part_path, &dest_path)
-        .map_err(|e| crate::runtime::Unavailable::LoadFailed(e.to_string()))?;
+    if let Err(e) = std::fs::rename(&part_path, &dest_path) {
+        let _ = std::fs::remove_file(&part_path);
+        return Err(crate::runtime::Unavailable::LoadFailed(e.to_string()));
+    }
 
     #[cfg(unix)]
     {

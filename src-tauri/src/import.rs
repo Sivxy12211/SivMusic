@@ -1488,13 +1488,26 @@ async fn make_playlist(
     Ok((browse_id, added.len()))
 }
 
+/// Fetch a cover image, refusing anything over `max_bytes` before it lands in memory.
+async fn fetch_cover(url: &str, max_bytes: usize) -> Result<Option<Vec<u8>>, reqwest::Error> {
+    let mut resp = crate::http::client().get(url).timeout(Duration::from_secs(20)).send().await?;
+    if resp.content_length().is_some_and(|n| n > max_bytes as u64) {
+        return Ok(None);
+    }
+    let mut bytes = Vec::new();
+    while let Some(chunk) = resp.chunk().await? {
+        if bytes.len().saturating_add(chunk.len()) > max_bytes {
+            return Ok(None);
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    Ok(Some(bytes))
+}
+
 /// Carry the Spotify cover over. Best effort: a playlist without it is still the playlist.
 async fn set_cover(state: &Arc<AppState>, playlist_id: &str, url: &str) {
-    let resp = crate::http::client().get(url).timeout(Duration::from_secs(20)).send().await;
-    let Ok(bytes) = (match resp {
-        Ok(r) => r.bytes().await,
-        Err(e) => Err(e),
-    }) else {
+    const MAX_COVER_BYTES: usize = 8 * 1024 * 1024;
+    let Ok(Some(bytes)) = fetch_cover(url, MAX_COVER_BYTES).await else {
         return;
     };
     // Spotify's image CDN serves JPEG; anything else YouTube's uploader would refuse anyway.
@@ -1506,12 +1519,17 @@ async fn set_cover(state: &Arc<AppState>, playlist_id: &str, url: &str) {
         return;
     };
     let tmp = std::env::temp_dir().join(format!("sivmusic-cover-{}.{ext}", rand::random::<u32>()));
-    if std::fs::write(&tmp, &bytes).is_ok() {
-        if let Err(e) = crate::commands::store_cover(&state.app, state, playlist_id, &tmp) {
-            tracing::warn!(error = %e, "import: cover not set");
+    let state = Arc::clone(state);
+    let playlist_id = playlist_id.to_owned();
+    let _ = tauri::async_runtime::spawn_blocking(move || {
+        if std::fs::write(&tmp, &bytes).is_ok() {
+            if let Err(e) = crate::commands::store_cover(&state.app, &state, &playlist_id, &tmp) {
+                tracing::warn!(error = %e, "import: cover not set");
+            }
         }
-    }
-    let _ = std::fs::remove_file(&tmp);
+        let _ = std::fs::remove_file(&tmp);
+    })
+    .await;
 }
 
 fn album_score(want: &SavedAlbum, card: &BrowseItem) -> f64 {

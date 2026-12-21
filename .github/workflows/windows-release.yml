@@ -3,8 +3,8 @@ name: Windows release binaries
 # Builds and signs the Windows installers for a release that ALREADY EXISTS, attaches them to it,
 # and adds the `windows-x86_64` entry to latest.json so Windows installs get auto-updates.
 #
-# `scripts/release.sh` on Fedora creates the GitHub release and its .rpm. Publishing it fires this
-# workflow automatically — a few minutes later the Windows assets appear on the same release. Nobody
+# `scripts/release.sh` on Fedora creates the GitHub release and its .rpm, then dispatches this
+# workflow — a few minutes later the Windows assets appear on the same release. Nobody
 # boots Windows. The Linux AppImage is built the same way, by linux-release.yml.
 #
 # It can also be run by hand against an older tag to backfill:
@@ -21,7 +21,7 @@ name: Windows release binaries
 # and a release-triggered run executes on the *tag* ref, so it can never read the cache any previous
 # release wrote. This job was recompiling all of Rust from scratch every single time, 11m25s of a
 # 15m run, while dutifully saving a 0.55 GB cache nothing would ever read. A dispatched run executes
-# on master, so the cache is shared release to release; the checkout below still pins the build to
+# on main, so the cache is shared release to release; the checkout below still pins the build to
 # the tag. scripts/release.sh dispatches both workflows.
 # Consequence: publishing a release from the GitHub UI builds nothing. Use the script.
 on:
@@ -359,6 +359,29 @@ jobs:
         shell: pwsh
         run: ./scripts/check-windows-imports.ps1 -Exe target/release/sivmusic-app.exe
 
+      # The setup wizard (tools/setup) embeds the freshly built app, libmpv, the VC++ runtime DLLs,
+      # the companion uninstaller and the WebView2 bootstrapper into one self-contained installer.
+      # All of its payloads were produced by the steps above.
+      - name: Build the setup wizard
+        shell: pwsh
+        run: ./tools/build-setup.ps1
+
+      # A sidecar checksum beside every installer, matching the standalone setup builder's format
+      # (`<hex>  <filename>`) so users can verify the download before running it.
+      - name: Write installer checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          sidecar() {
+            [ -f "$1" ] || { echo "::error::missing installer for checksum: $1"; exit 1; }
+            printf '%s  %s\n' "$(sha256sum "$1" | awk '{print $1}')" "$(basename "$1")" > "$1.sha256"
+          }
+          sidecar "target/release/bundle/nsis/sivmusic_${VERSION}_x64-setup.exe"
+          for msi in target/release/bundle/msi/sivmusic_${VERSION}_*.msi; do
+            if [ -f "$msi" ]; then sidecar "$msi"; fi
+          done
+          sidecar "dist/SivMusic-Setup-${VERSION}.exe"
+
       - name: Dry run — built and signed, attaching nothing
         if: ${{ inputs.dry_run }}
         shell: bash
@@ -377,6 +400,9 @@ jobs:
           path: |
             target/release/bundle/nsis/*-setup.exe
             target/release/bundle/nsis/*.sig
+            target/release/bundle/nsis/*.exe.sha256
+            dist/SivMusic-Setup-*.exe
+            dist/*.sha256
           if-no-files-found: error
           retention-days: 7
 
@@ -467,6 +493,7 @@ jobs:
           EXE="target/release/bundle/nsis/sivmusic_${VERSION}_x64-setup.exe"
           SIG="$EXE.sig"
           MSI="$(ls target/release/bundle/msi/sivmusic_${VERSION}_*.msi 2>/dev/null | head -1 || true)"
+          SETUP="dist/SivMusic-Setup-${VERSION}.exe"
 
           if [ ! -f "$EXE" ]; then
             echo "::error::expected installer not found: $EXE"; find target/release/bundle -maxdepth 2; exit 1
@@ -474,8 +501,13 @@ jobs:
           if [ ! -f "$SIG" ]; then
             echo "::error::no .sig next to the installer — signing key missing, or createUpdaterArtifacts got turned off"; exit 1
           fi
+          if [ ! -f "$SETUP" ] || [ ! -f "$SETUP.sha256" ]; then
+            echo "::error::expected setup wizard not found: $SETUP (or its .sha256)"; ls -la dist 2>/dev/null || true; exit 1
+          fi
 
-          retry 5 upload "$EXE" "$SIG" ${MSI:+"$MSI"}
+          retry 5 upload "$EXE" "$SIG" "$EXE.sha256" \
+            ${MSI:+"$MSI" "$MSI.sha256"} \
+            "$SETUP" "$SETUP.sha256"
 
           # latest.json is the one thing both release workflows write, and they now run in parallel.
           # There is no compare-and-swap on release assets, so: merge, upload, read back, and retry
@@ -523,7 +555,7 @@ jobs:
           # manifest with no entry for its platform, and the release sitting un-Latest is visible.
           #
           # Duplicated verbatim in linux-release.yml, windows-release.yml and macos-release.yml on
-          # purpose: a dispatched run takes the workflow from master but checks out the tag, so a
+          # purpose: a dispatched run takes the workflow from main but checks out the tag, so a
           # shared script or composite action would come from the tag and a re-dispatch against an
           # older one would not pick this up. Keep the three copies byte-identical.
           #

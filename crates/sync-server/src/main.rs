@@ -5,8 +5,8 @@
 //! Plain `ws://` on `0.0.0.0:PORT` (default 8080). TLS is terminated by whatever you front it with
 //! (Tailscale Funnel / Cloudflare Tunnel), so there's none here.
 //!
-//! ponytail: one global `Mutex<HashMap<room, Room>>` and unbounded per-client channels — right for
-//! a personal server (tens of users). If it ever needs to scale, shard by room / add backpressure.
+//! ponytail: one global `Mutex<HashMap<room, Room>>` and bounded per-client channels — right for a
+//! personal server (tens of users). If it ever needs to scale, shard by room.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -36,6 +36,12 @@ const MAX_ROOMS: usize = 1000;
 const MAX_QUEUE: usize = 50;
 /// Largest message accepted. A full 50-track queue is ~40 KiB; tungstenite's default is 64 MiB.
 const MAX_MESSAGE: usize = 256 * 1024;
+/// Outbound messages queued per connection. A peer that stops reading drops messages past this
+/// (it re-syncs with `RequestSync`) instead of growing the server's memory without limit.
+const TX_CAPACITY: usize = 256;
+/// Suggestions one room holds at once. The host acts on them one by one; past this the room is
+/// just hoarding tracks nobody approved.
+const MAX_SUGGESTIONS: usize = 32;
 /// A connection that sends nothing for this long is dropped. Clients ping every 25s.
 const IDLE_LIMIT: Duration = Duration::from_secs(90);
 /// Device link rooms held at once. Counted apart from [`MAX_ROOMS`], so linked desktops can never
@@ -58,7 +64,7 @@ const LINK_PREFIX: &str = "link:";
 /// Room code alphabet — no `I`/`O` to avoid confusion (context/19 §2.2).
 const CODE_ALPHABET: &[u8] = b"1234567890QWERTYUPASDFGHJKLZXCVBNM";
 
-type Tx = mpsc::UnboundedSender<ServerMessage>;
+type Tx = mpsc::Sender<ServerMessage>;
 
 struct Peer {
     username: String,
@@ -160,14 +166,14 @@ impl Room {
     fn broadcast(&self, msg: &ServerMessage, except: Option<&str>) {
         for (id, p) in &self.peers {
             if p.connected && Some(id.as_str()) != except {
-                let _ = p.tx.send(msg.clone());
+                let _ = p.tx.try_send(msg.clone());
             }
         }
     }
 
     fn send_to(&self, uid: &str, msg: ServerMessage) {
         if let Some(p) = self.peers.get(uid) {
-            let _ = p.tx.send(msg);
+            let _ = p.tx.try_send(msg);
         }
     }
 
@@ -314,18 +320,18 @@ impl Server {
                     | ClientMessage::PairClaim { .. }
             )
         {
-            let _ = tx.send(err("already_in_room", "Leave this room first."));
+            let _ = tx.try_send(err("already_in_room", "Leave this room first."));
             return;
         }
         match cm {
             ClientMessage::Ping => {
-                let _ = tx.send(ServerMessage::Pong);
+                let _ = tx.try_send(ServerMessage::Pong);
             }
 
             ClientMessage::CreateRoom { username } => {
                 let mut rooms = self.rooms.lock().await;
                 if rooms.values().filter(|r| !r.link).count() >= MAX_ROOMS {
-                    let _ = tx.send(err("server_full", "The server is full, try again later."));
+                    let _ = tx.try_send(err("server_full", "The server is full, try again later."));
                     return;
                 }
                 let code = loop {
@@ -352,7 +358,7 @@ impl Server {
                 rooms.insert(code.clone(), room);
                 *uid = Some(user_id.clone());
                 *room_code = Some(code.clone());
-                let _ = tx.send(ServerMessage::RoomCreated {
+                let _ = tx.try_send(ServerMessage::RoomCreated {
                     room_code: code,
                     user_id,
                     session_token: token,
@@ -364,18 +370,20 @@ impl Server {
                 let code = code.trim().to_uppercase();
                 let mut rooms = self.rooms.lock().await;
                 let Some(room) = rooms.get_mut(&code).filter(|r| !r.link) else {
-                    let _ = tx.send(err("room_not_found", "No room with that code."));
+                    let _ = tx.try_send(err("room_not_found", "No room with that code."));
                     return;
                 };
                 // No reachable host means nobody can ever approve this request — say so instead of
                 // parking the joiner on "waiting for the host" forever.
                 if !room.host_is_reachable() {
-                    let _ =
-                        tx.send(err("host_unavailable", "The host isn't in that room right now."));
+                    let _ = tx.try_send(err(
+                        "host_unavailable",
+                        "The host isn't in that room right now.",
+                    ));
                     return;
                 }
                 if room.peers.len() + room.pending.len() >= MAX_USERS_PER_ROOM {
-                    let _ = tx.send(err("room_full", "That room is full."));
+                    let _ = tx.try_send(err("room_full", "That room is full."));
                     return;
                 }
                 let user_id = gen_user_id();
@@ -398,7 +406,7 @@ impl Server {
                 let mut rooms = self.rooms.lock().await;
                 let Some(room) = rooms.get_mut(&code) else { return };
                 if !room.is_host(&me) {
-                    let _ = tx.send(err("not_host", "Only the host can approve joins."));
+                    let _ = tx.try_send(err("not_host", "Only the host can approve joins."));
                     return;
                 }
                 let Some(p) = room.pending.remove(&joiner) else { return };
@@ -427,7 +435,7 @@ impl Server {
                 };
                 // The joiner gets the full state (their client resolves current_track + seeks to the
                 // live position); everyone else just sees a new participant.
-                let _ = p.tx.send(ServerMessage::JoinApproved {
+                let _ = p.tx.try_send(ServerMessage::JoinApproved {
                     user_id: joiner.clone(),
                     session_token: token,
                     state,
@@ -443,7 +451,7 @@ impl Server {
                     return;
                 }
                 if let Some(p) = room.pending.remove(&joiner) {
-                    let _ = p.tx.send(ServerMessage::JoinRejected {
+                    let _ = p.tx.try_send(ServerMessage::JoinRejected {
                         reason: "The host declined your request.".into(),
                     });
                 }
@@ -455,7 +463,7 @@ impl Server {
                 let Some(room) = rooms.get_mut(&code) else { return };
                 if !room.is_host(&me) {
                     if !room.link {
-                        let _ = tx.send(err("not_host", "Only the host controls playback."));
+                        let _ = tx.try_send(err("not_host", "Only the host controls playback."));
                         return;
                     }
                     // Device link: a device that starts playing takes the room over, and the old
@@ -510,7 +518,11 @@ impl Server {
                         }
                     }
                     PlaybackKind::SetVolume => {
-                        room.volume = p.volume;
+                        // Guest control can reach this path, so bound it: NaN or a wild value would
+                        // otherwise be fanned out to every client and persisted in room state.
+                        if p.volume.is_finite() {
+                            room.volume = p.volume.clamp(0.0, 1.0);
+                        }
                     }
                 }
                 // Host already applied it locally; broadcast to guests only (no echo).
@@ -529,7 +541,7 @@ impl Server {
                 let mut state = room.wire_state(&code);
                 state.position_ms = state.live_position_ms(now);
                 state.last_update_ms = now;
-                let _ = tx.send(ServerMessage::SyncState { state });
+                let _ = tx.try_send(ServerMessage::SyncState { state });
             }
 
             ClientMessage::Suggest { track } => {
@@ -540,6 +552,13 @@ impl Server {
                     return; // host adds tracks directly
                 }
                 let Some(peer) = room.peers.get(&me) else { return };
+                if room.suggestions.len() >= MAX_SUGGESTIONS {
+                    let _ = tx.try_send(err(
+                        "too_many_suggestions",
+                        "The host has plenty to review already.",
+                    ));
+                    return;
+                }
                 let suggestion = Suggestion {
                     id: gen_token(),
                     from_user_id: me.clone(),
@@ -597,7 +616,7 @@ impl Server {
                 if let Some(p) = room.peers.remove(&target) {
                     let reason =
                         if room.link { "unlinked" } else { "The host removed you from the room." };
-                    let _ = p.tx.send(ServerMessage::Kicked { reason: reason.into() });
+                    let _ = p.tx.try_send(ServerMessage::Kicked { reason: reason.into() });
                     if room.host_id == target {
                         room.clear_host();
                     }
@@ -628,7 +647,7 @@ impl Server {
                         .map(|(id, _)| (code.clone(), id.clone()))
                 });
                 let Some((code, user_id)) = found else {
-                    let _ = tx.send(err("session_expired", "Your session has expired."));
+                    let _ = tx.try_send(err("session_expired", "Your session has expired."));
                     return;
                 };
                 let room = rooms.get_mut(&code).unwrap();
@@ -643,7 +662,7 @@ impl Server {
                 let mut state = room.wire_state(&code);
                 state.position_ms = state.live_position_ms(now);
                 state.last_update_ms = now;
-                let _ = tx.send(ServerMessage::Reconnected {
+                let _ = tx.try_send(ServerMessage::Reconnected {
                     user_id: user_id.clone(),
                     is_host,
                     state,
@@ -668,7 +687,7 @@ impl Server {
 
             ClientMessage::JoinLink { secret, device_id, name } => {
                 if !valid_secret(&secret) {
-                    let _ = tx.send(err("bad_secret", "That link isn't valid."));
+                    let _ = tx.try_send(err("bad_secret", "That link isn't valid."));
                     return;
                 }
                 let key = format!("{LINK_PREFIX}{secret}");
@@ -677,7 +696,8 @@ impl Server {
                 let mut rooms = self.rooms.lock().await;
                 if !rooms.contains_key(&key) {
                     if rooms.values().filter(|r| r.link).count() >= MAX_LINK_ROOMS {
-                        let _ = tx.send(err("server_full", "The server is full, try again later."));
+                        let _ =
+                            tx.try_send(err("server_full", "The server is full, try again later."));
                         return;
                     }
                     rooms.insert(key.clone(), Room::empty(true));
@@ -696,7 +716,7 @@ impl Server {
                     );
                 } else {
                     if room.peers.len() >= MAX_LINK_DEVICES {
-                        let _ = tx.send(err("room_full", "Too many devices are linked."));
+                        let _ = tx.try_send(err("room_full", "Too many devices are linked."));
                         return;
                     }
                     room.peers.insert(
@@ -723,7 +743,8 @@ impl Server {
                 let mut state = room.wire_state(&key);
                 state.position_ms = state.live_position_ms(now);
                 state.last_update_ms = now;
-                let _ = tx.send(ServerMessage::LinkJoined { state, status: room.status.clone() });
+                let _ =
+                    tx.try_send(ServerMessage::LinkJoined { state, status: room.status.clone() });
                 *uid = Some(device_id);
                 *room_code = Some(key);
             }
@@ -742,7 +763,7 @@ impl Server {
                         return;
                     }
                     if !room.guest_control {
-                        let _ = tx.send(err("not_host", "Only the host controls playback."));
+                        let _ = tx.try_send(err("not_host", "Only the host controls playback."));
                     } else if room.host_is_reachable() {
                         room.send_to(&room.host_id, ServerMessage::Remote { from: me, action });
                     }
@@ -752,7 +773,7 @@ impl Server {
                 let named = to.is_some();
                 let target = to.unwrap_or_else(|| room.host_id.clone());
                 if target == me || !room.peers.get(&target).is_some_and(|p| p.connected) {
-                    let _ = tx.send(if named {
+                    let _ = tx.try_send(if named {
                         err("no_device", "That device isn't online.")
                     } else {
                         err("no_player", "No other device is playing right now.")
@@ -782,7 +803,7 @@ impl Server {
                     return;
                 }
                 if status.to_string().len() > MAX_LINK_STATUS {
-                    let _ = tx.send(err("too_large", "The queue is too big to share."));
+                    let _ = tx.try_send(err("too_large", "The queue is too big to share."));
                     return;
                 }
                 room.status = Some(status.clone());
@@ -804,7 +825,7 @@ impl Server {
                 };
                 // A new code replaces the room's old one.
                 rooms.get_mut(&code).unwrap().pair = Some((pair.clone(), now + PAIR_TTL));
-                let _ = tx.send(ServerMessage::PairCode {
+                let _ = tx.try_send(ServerMessage::PairCode {
                     code: pair,
                     expires_in_s: PAIR_TTL.as_secs() as u32,
                 });
@@ -823,10 +844,11 @@ impl Server {
                     Some((key, room)) => {
                         room.pair = None; // single use
                         let secret = key[LINK_PREFIX.len()..].to_string();
-                        let _ = tx.send(ServerMessage::Paired { secret });
+                        let _ = tx.try_send(ServerMessage::Paired { secret });
                     }
                     None => {
-                        let _ = tx.send(err("pair_code_invalid", "That code is wrong or expired."));
+                        let _ =
+                            tx.try_send(err("pair_code_invalid", "That code is wrong or expired."));
                     }
                 }
             }
@@ -859,12 +881,18 @@ impl Server {
             return;
         }
         room.drop_pending(me);
+        // A suggestion outlives nothing: once its sender is gone the host can't approve it into a
+        // queue the guest is watching, and it would sit in the room until the room closed.
+        room.suggestions.retain(|_, s| s.from_user_id != me);
         if room.peers.remove(me).is_some() && graceful {
             room.broadcast(&ServerMessage::UserLeft { user_id: me.to_string() }, None);
         }
-        // Host left → hand off to any connected peer.
+        // Host left → hand off to a connected peer. If the only one left is mid-reconnect, hand it
+        // over anyway: leaving the role on a removed user strands the room (no host can play, and
+        // every join is refused as `host_unavailable`) until that guest's slot expires.
         if room.host_id == me {
-            if let Some(next) = room.any_connected_other(me) {
+            let next = room.any_connected_other(me).or_else(|| room.peers.keys().next().cloned());
+            if let Some(next) = next {
                 room.set_host(next);
             }
         }
@@ -872,7 +900,7 @@ impl Server {
         // re-entered — only trap joiners. Close it, and turn away anyone still knocking.
         if room.peers.is_empty() {
             for (_, p) in room.pending.drain() {
-                let _ = p.tx.send(ServerMessage::JoinRejected {
+                let _ = p.tx.try_send(ServerMessage::JoinRejected {
                     reason: "The host closed the session.".into(),
                 });
             }
@@ -991,7 +1019,7 @@ async fn handle_conn(stream: TcpStream, server: Arc<Server>) {
         }
     };
     let (mut sink, mut read) = ws.split();
-    let (tx, mut rx) = mpsc::unbounded_channel::<ServerMessage>();
+    let (tx, mut rx) = mpsc::channel::<ServerMessage>(TX_CAPACITY);
 
     // Writer task: drain outbound messages to the socket.
     let writer = tokio::spawn(async move {
@@ -1066,14 +1094,14 @@ mod tests {
     use super::*;
     use listen_protocol::Playback;
 
-    fn dummy_tx() -> (Tx, mpsc::UnboundedReceiver<ServerMessage>) {
-        mpsc::unbounded_channel()
+    fn dummy_tx() -> (Tx, mpsc::Receiver<ServerMessage>) {
+        mpsc::channel(TX_CAPACITY)
     }
 
     /// One connection as the dispatcher sees it: its channel plus the identity it has taken on.
     struct Conn {
         tx: Tx,
-        rx: mpsc::UnboundedReceiver<ServerMessage>,
+        rx: mpsc::Receiver<ServerMessage>,
         uid: Option<String>,
         code: Option<String>,
         claims: u8,
@@ -1243,6 +1271,78 @@ mod tests {
             matches!(&got[..], [ServerMessage::UserLeft { user_id }] if *user_id == joiner_id),
             "{got:?}"
         );
+    }
+
+    /// A host that leaves while the only other member is mid-reconnect must not strand the room.
+    /// The role goes to the remaining peer, so their reconnect finds a room they can drive.
+    #[tokio::test]
+    async fn host_leaving_with_only_a_disconnected_guest_hands_over() {
+        let server = Server::default();
+        let (mut host, guest, token) = room_with_guest(&server).await;
+        let code = host.code.clone().unwrap();
+        let guest_id = guest.id();
+        server.handle_disconnect(guest.uid.clone(), guest.code.clone(), &guest.tx).await;
+        host.send(&server, ClientMessage::LeaveRoom).await;
+        assert_eq!(
+            server.rooms.lock().await[&code].host_id,
+            guest_id,
+            "role must not stay on a gone user"
+        );
+
+        let mut back = Conn::new();
+        back.send(&server, ClientMessage::Reconnect { session_token: token }).await;
+        let got = back.drain();
+        assert!(
+            got.iter().any(|m| matches!(m, ServerMessage::Reconnected { is_host: true, .. })),
+            "{got:?}"
+        );
+        back.send(&server, play("x")).await;
+        assert_eq!(error_code(&back.drain()), None, "the new host must be able to play");
+    }
+
+    /// Suggestions are capped per room and go with their sender, so neither the list nor a
+    /// departed guest's tracks can grow a room without limit.
+    #[tokio::test]
+    async fn suggestions_are_capped_and_dropped_on_leave() {
+        let server = Server::default();
+        let (_host, mut guest, _) = room_with_guest(&server).await;
+        let code = guest.code.clone().unwrap();
+        let track = || Track {
+            id: "vid".into(),
+            title: "t".into(),
+            artist: "a".into(),
+            thumbnail: None,
+            duration_ms: 0,
+            queued_by: None,
+        };
+        for _ in 0..MAX_SUGGESTIONS {
+            guest.send(&server, ClientMessage::Suggest { track: track() }).await;
+        }
+        guest.send(&server, ClientMessage::Suggest { track: track() }).await;
+        assert_eq!(server.rooms.lock().await[&code].suggestions.len(), MAX_SUGGESTIONS);
+        assert_eq!(error_code(&guest.drain()), Some("too_many_suggestions"));
+
+        guest.send(&server, ClientMessage::LeaveRoom).await;
+        assert!(server.rooms.lock().await[&code].suggestions.is_empty());
+    }
+
+    /// A volume that arrives from a client is bounded before it reaches room state or other peers.
+    #[tokio::test]
+    async fn volume_is_bounded() {
+        let server = Server::default();
+        let (mut host, _, _) = room_with_guest(&server).await;
+        let code = host.code.clone().unwrap();
+        let set = |v: f64| {
+            let mut p = Playback::new(PlaybackKind::SetVolume);
+            p.volume = v;
+            ClientMessage::Playback(p)
+        };
+        host.send(&server, set(0.25)).await;
+        assert_eq!(server.rooms.lock().await[&code].volume, 0.25);
+        host.send(&server, set(40.0)).await;
+        assert_eq!(server.rooms.lock().await[&code].volume, 1.0);
+        host.send(&server, set(f64::NAN)).await;
+        assert_eq!(server.rooms.lock().await[&code].volume, 1.0);
     }
 
     /// A second create on one socket used to make a second room and orphan the first, which then

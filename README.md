@@ -59,7 +59,7 @@ Prebuilt installers are attached to the [v1.1.0 release](https://github.com/Sivx
 | `sivmusic_1.1.0_x64-setup.exe` | Standard NSIS installer, per-user (`%LOCALAPPDATA%\sivmusic`). Silent: `sivmusic_1.1.0_x64-setup.exe /S`. |
 | `sivmusic_1.1.0_x64_en-US.msi` | MSI package, per-machine (`Program Files`). Requires administrator rights. Silent: `msiexec /i sivmusic_1.1.0_x64_en-US.msi /qn`. |
 
-Every asset has a matching `.sha256` file. Verify in PowerShell before running:
+Every installer has a matching `.sha256` file. Verify in PowerShell before running:
 
 ```powershell
 (Get-FileHash .\SivMusic-Setup-1.1.0.exe -Algorithm SHA256).Hash.ToLower()
@@ -72,7 +72,7 @@ The installers are not code-signed yet, so SmartScreen may ask for confirmation 
 
 ## Build from source
 
-You need **Rust (stable)**, **Node 20+**, **pnpm**, the **Tauri 2 CLI** (`cargo install tauri-cli --version "^2"`), and **libmpv** development files for your OS.
+You need **Rust (stable)**, **Node 22+**, **pnpm**, the **Tauri 2 CLI** (`cargo install tauri-cli --version "^2"`), and **libmpv** development files for your OS.
 
 ```bash
 cd ui && pnpm install && pnpm build
@@ -88,7 +88,7 @@ cargo tauri build
 Run the project checks:
 
 ```bash
-cd ui && npm run check && npm test && npm run build
+cd ui && pnpm check && pnpm test && pnpm build
 cd .. && cargo check --workspace
 ```
 
@@ -120,7 +120,7 @@ cd .. && cargo check --workspace
 
 Where SivMusic is and where it's going — stated plainly:
 
-- **Done** — InnerTube playback through libmpv, Svelte 5 desktop UI, library and multi-account support, local files, synced lyrics from nine sources, karaoke, Listen Together + relay crate, service imports, Wrapped, themes, 26 languages, 42 UI self-checks, the gradient S brand identity, and v1.0.0 Windows packaging (custom setup wizard, NSIS and MSI installers with bundled libmpv + VC++ runtime).
+- **Done** — InnerTube playback through libmpv, Svelte 5 desktop UI, library and multi-account support, local files, synced lyrics from nine sources, karaoke, Listen Together + relay crate, service imports, Wrapped, themes, 26 languages, 43 UI self-checks, the gradient S brand identity, and v1.0.0 Windows packaging (custom setup wizard, NSIS and MSI installers with bundled libmpv + VC++ runtime).
 - **Next** — code signing and a signed auto-update channel for Windows / Linux / macOS release builds, broader real-world playback testing, smoother first-run setup for optional services, more theme and accessibility polish.
 - **Not planned** — a bundled browser engine, telemetry, hosted accounts, or an official mobile app.
 
@@ -128,7 +128,7 @@ Where SivMusic is and where it's going — stated plainly:
 
 ## Contributing
 
-PRs welcome — read [CONTRIBUTING.md](CONTRIBUTING.md) first. Every change should pass the UI checks (`npm run check`, `npm test`, `npm run build`) and `cargo check --workspace`; CI runs the full matrix.
+PRs welcome — read [CONTRIBUTING.md](CONTRIBUTING.md) first. Every change should pass the UI checks (`pnpm check`, `pnpm test`, `pnpm build`) and `cargo check --workspace`; CI runs the full matrix.
 
 ## License
 

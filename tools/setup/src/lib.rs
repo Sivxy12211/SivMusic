@@ -39,10 +39,7 @@ pub fn install_dir() -> PathBuf {
 /// where possible, lexical otherwise).
 pub fn is_install_dir(dir: &Path) -> bool {
     let expected = install_dir();
-    match (
-        std::fs::canonicalize(dir),
-        std::fs::canonicalize(&expected),
-    ) {
+    match (std::fs::canonicalize(dir), std::fs::canonicalize(&expected)) {
         (Ok(actual), Ok(want)) => actual == want,
         _ => dir == expected.as_path(),
     }
@@ -76,9 +73,10 @@ fn ps_escape(text: &str) -> String {
     text.replace('\'', "''")
 }
 
-pub fn make_shortcut(link: &Path, target: &Path, workdir: &Path) {
+pub fn make_shortcut(link: &Path, target: &Path, workdir: &Path) -> Result<(), String> {
     if let Some(parent) = link.parent() {
-        let _ = std::fs::create_dir_all(parent);
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("could not create {}: {e}", parent.display()))?;
     }
     let script = format!(
         "$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{}');\
@@ -88,17 +86,25 @@ pub fn make_shortcut(link: &Path, target: &Path, workdir: &Path) {
         ps_escape(&workdir.display().to_string()),
         ps_escape(&target.display().to_string()),
     );
-    let _ = quiet(Command::new("powershell").args([
+    let status = quiet(Command::new("powershell").args([
         "-NoProfile",
         "-NonInteractive",
         "-Command",
         &script,
     ]))
-    .status();
+    .status()
+    .map_err(|e| format!("could not start PowerShell for {}: {e}", link.display()))?;
+    if !status.success() {
+        return Err(format!("could not create shortcut {}", link.display()));
+    }
+    if !link.is_file() {
+        return Err(format!("shortcut {} was not written", link.display()));
+    }
+    Ok(())
 }
 
-pub fn reg_add(name: &str, value: &str) {
-    let _ = quiet(Command::new("reg").args([
+pub fn reg_add(name: &str, value: &str) -> Result<(), String> {
+    let status = quiet(Command::new("reg").args([
         "add",
         UNINSTALL_KEY,
         "/v",
@@ -109,11 +115,23 @@ pub fn reg_add(name: &str, value: &str) {
         value,
         "/f",
     ]))
-    .status();
+    .status()
+    .map_err(|e| format!("could not start reg to write {name}: {e}"))?;
+    if !status.success() {
+        return Err(format!("could not write registry value {name}"));
+    }
+    Ok(())
 }
 
-pub fn reg_delete() {
-    let _ = quiet(Command::new("reg").args(["delete", UNINSTALL_KEY, "/f"])).status();
+pub fn reg_delete() -> Result<(), String> {
+    let status = quiet(Command::new("reg").args(["delete", UNINSTALL_KEY, "/f"]))
+        .status()
+        .map_err(|e| format!("could not start reg to remove the uninstall entry: {e}"))?;
+    // A missing key means it is already gone.
+    if status.success() || status.code() == Some(1) {
+        return Ok(());
+    }
+    Err(format!("could not remove the uninstall registry key (exit {:?})", status.code()))
 }
 
 pub fn write_payload(dir: &Path, name: &str, bytes: &[u8]) -> Result<(), String> {
@@ -150,14 +168,23 @@ pub fn write_payload_chunked(
     })
 }
 
-pub fn remove_links() {
+pub fn remove_links() -> Result<(), String> {
     for link in [start_menu_link(), desktop_link()].into_iter().flatten() {
-        let _ = std::fs::remove_file(link);
+        match std::fs::remove_file(&link) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(format!("could not remove shortcut {}: {e}", link.display())),
+        }
     }
+    Ok(())
 }
 
 /// Headless cleanup worker. Callers must gate this on `is_install_dir`.
-pub fn uninstall_now(dir: &Path) {
+///
+/// Shortcuts and the registry entry are removed only once the install
+/// directory is actually gone; a failed removal leaves them so the user can
+/// retry the uninstall instead of being left with an unlisted app.
+pub fn uninstall_now(dir: &Path) -> Result<(), String> {
     // A running installed app holds SivMusic.exe open, and antivirus scanners can
     // hold a freshly written exe for a few seconds. Retry for up to ~15s rather
     // than giving up on the first sharing violation.
@@ -167,38 +194,58 @@ pub fn uninstall_now(dir: &Path) {
     }
     // The UI process is exiting; give it a moment to release handles.
     std::thread::sleep(Duration::from_millis(800));
+    let mut last_err = None;
     for _ in 0..30 {
         if !dir.exists() {
             break;
         }
-        let _ = std::fs::remove_dir_all(dir);
+        if let Err(e) = std::fs::remove_dir_all(dir) {
+            last_err = Some(e);
+        }
         if !dir.exists() {
             break;
         }
         std::thread::sleep(Duration::from_millis(500));
     }
-    remove_links();
-    reg_delete();
+    if dir.exists() {
+        let detail = last_err.map(|e| format!(": {e}")).unwrap_or_default();
+        return Err(format!(
+            "could not remove {} - close {APP_NAME} and try again{detail}",
+            dir.display()
+        ));
+    }
+    remove_links()?;
+    reg_delete()?;
     if let Ok(me) = std::env::current_exe() {
         let _ = std::fs::remove_file(&me);
         // Windows keeps a running image locked, so hand the leftover temp copy to
-        // a detached shell that deletes it a second after this process exits.
+        // a detached shell that deletes it a second after this process exits. The
+        // path travels in the environment so cmd never parses it as syntax.
         if me.exists() {
-            let script = format!("ping -n 2 127.0.0.1 >nul & del /q /f \"{}\"", me.display());
-            let _ = quiet(Command::new("cmd").args(["/C", &script])).spawn();
+            let _ = quiet(
+                Command::new("cmd")
+                    .env("SIVMUSIC_SELF", &me)
+                    .args(["/C", "ping -n 2 127.0.0.1 >nul & del /q /f \"%SIVMUSIC_SELF%\""]),
+            )
+            .spawn();
         }
     }
+    Ok(())
 }
 
 /// Copies the current exe to a temp path and runs it detached as the cleanup
 /// worker, so the running UI (and the installed copy inside `dir`) can exit.
-pub fn spawn_uninstall_now(dir: &Path) {
+pub fn spawn_uninstall_now(dir: &Path) -> Result<(), String> {
     let tmp = std::env::temp_dir().join(format!("sivmusic-uninstall-{}.exe", std::process::id()));
-    if let Ok(me) = std::env::current_exe()
-        && std::fs::copy(&me, &tmp).is_ok()
-    {
-        let _ = quiet(Command::new(&tmp).arg("--uninstall-now").arg(dir)).spawn();
+    let me =
+        std::env::current_exe().map_err(|e| format!("could not locate the uninstaller: {e}"))?;
+    std::fs::copy(&me, &tmp).map_err(|e| format!("could not stage the uninstaller: {e}"))?;
+    let spawned = quiet(Command::new(&tmp).arg("--uninstall-now").arg(dir)).spawn();
+    if let Err(e) = spawned {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(format!("could not start the uninstaller: {e}"));
     }
+    Ok(())
 }
 
 /// Handles `--uninstall-now <dir>` (guarded cleanup worker) and `--uninstall`
@@ -207,12 +254,13 @@ pub fn handle_uninstall(args: &[String]) -> Option<ExitCode> {
     if let Some(pos) = args.iter().position(|a| a == "--uninstall-now") {
         // Guard: this headless mode recursively deletes a directory, so it must
         // refuse anything but the real per-user install dir.
-        if let Some(dir) = args.get(pos + 1)
-            && is_install_dir(Path::new(dir))
-        {
-            uninstall_now(Path::new(dir));
-        }
-        return Some(ExitCode::SUCCESS);
+        let Some(dir) = args.get(pos + 1).filter(|d| is_install_dir(Path::new(d))) else {
+            return Some(ExitCode::FAILURE);
+        };
+        return Some(match uninstall_now(Path::new(dir)) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(_) => ExitCode::FAILURE,
+        });
     }
     if args.iter().any(|a| a == "--uninstall") {
         return Some(match run_uninstall_ui() {
@@ -233,16 +281,8 @@ fn b64(data: &[u8]) -> String {
         let n = (b0 << 16) | (b1 << 8) | b2;
         out.push(TABLE[(n >> 18) as usize & 63] as char);
         out.push(TABLE[(n >> 12) as usize & 63] as char);
-        out.push(if chunk.len() > 1 {
-            TABLE[(n >> 6) as usize & 63] as char
-        } else {
-            '='
-        });
-        out.push(if chunk.len() > 2 {
-            TABLE[n as usize & 63] as char
-        } else {
-            '='
-        });
+        out.push(if chunk.len() > 1 { TABLE[(n >> 6) as usize & 63] as char } else { '=' });
+        out.push(if chunk.len() > 2 { TABLE[n as usize & 63] as char } else { '=' });
     }
     out
 }
@@ -252,10 +292,7 @@ pub fn window_icon() -> Option<tao::window::Icon> {
 }
 
 fn html_escape(text: &str) -> String {
-    text.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
+    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
 fn document(title: &str, body: &str) -> String {
@@ -404,13 +441,14 @@ fn run_uninstall_ui() -> Result<(), String> {
     event_loop.run(move |event, _target, control_flow| {
         *control_flow = ControlFlow::Wait;
         match event {
-            Event::WindowEvent {
-                event: WindowEvent::CloseRequested,
-                ..
-            } => *control_flow = ControlFlow::Exit,
+            Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => {
+                *control_flow = ControlFlow::Exit
+            }
             Event::UserEvent(msg) => match msg.as_str() {
                 "uninstall" => {
-                    spawn_uninstall_now(&dir);
+                    if let Err(e) = spawn_uninstall_now(&dir) {
+                        eprintln!("{e}");
+                    }
                     *control_flow = ControlFlow::Exit;
                 }
                 "close" => *control_flow = ControlFlow::Exit,

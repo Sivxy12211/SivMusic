@@ -128,7 +128,8 @@ impl Default for FolderMeta {
 // --- path keys ----------------------------------------------------------------------------------
 
 /// Normalize a path into a comparison key: forward slashes, no `//?/` prefix (UNC re-rooted),
-/// `.`/`..` collapsed, lowercase. Only ever compared, never shown.
+/// `.`/`..` collapsed, and lowercased only on case-insensitive hosts (Windows, macOS). Only ever
+/// compared, never shown.
 pub(crate) fn norm_path_key(path: &str) -> String {
     let mut s = path.replace('\\', "/");
     if let Some(rest) = s.strip_prefix("//?/UNC/").or_else(|| s.strip_prefix("//?/unc/")) {
@@ -162,7 +163,11 @@ pub(crate) fn norm_path_key(path: &str) -> String {
     } else {
         joined
     };
-    out.to_lowercase()
+    if cfg!(any(target_os = "windows", target_os = "macos")) {
+        out.to_lowercase()
+    } else {
+        out
+    }
 }
 
 /// Whether `child_key` is `parent_key` itself or sits inside it (component boundary, not string
@@ -2341,17 +2346,28 @@ mod tests {
 
     #[test]
     fn path_keys_compare_by_component() {
-        assert_eq!(norm_path_key("C:\\Music\\Rock\\"), "c:/music/rock");
-        assert_eq!(norm_path_key("\\\\?\\C:\\Music\\.\\Rock\\..\\Jazz"), "c:/music/jazz");
-        assert_eq!(norm_path_key("//?/UNC/Server/Share/A"), "//server/share/a");
-        assert_eq!(norm_path_key("\\\\server\\share\\A"), "//server/share/a");
-        assert!(path_under_key("c:/music/rock", "c:/music"));
-        assert!(path_under_key("c:/music", "c:/music"));
-        assert!(!path_under_key("c:/music2", "c:/music"));
-        assert!(path_under("C:\\Music\\Rock\\a.mp3", "c:\\music"));
-        assert!(!path_under("C:\\Music2\\a.mp3", "C:\\Music"));
-        assert!(!path_under("C:\\Music\\a.mp3", "D:\\Music"));
-        assert!(!path_under_key("c:/music", ""));
+        #[cfg(any(target_os = "windows", target_os = "macos"))]
+        {
+            assert_eq!(norm_path_key("C:\\Music\\Rock\\"), "c:/music/rock");
+            assert_eq!(norm_path_key("\\\\?\\C:\\Music\\.\\Rock\\..\\Jazz"), "c:/music/jazz");
+            assert_eq!(norm_path_key("//?/UNC/Server/Share/A"), "//server/share/a");
+            assert_eq!(norm_path_key("\\\\server\\share\\A"), "//server/share/a");
+            assert!(path_under("C:\\Music\\Rock\\a.mp3", "c:\\music"));
+            assert!(!path_under("C:\\Music2\\a.mp3", "C:\\Music"));
+            assert!(!path_under("C:\\Music\\a.mp3", "D:\\Music"));
+        }
+        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+        {
+            assert_eq!(norm_path_key("/Music/Rock/"), "/Music/Rock");
+            assert_eq!(norm_path_key("/Music/./Rock/../Jazz"), "/Music/Jazz");
+            assert_ne!(norm_path_key("/Music/Rock"), norm_path_key("/music/rock"));
+            assert!(path_under("/Music/Rock/a.mp3", "/Music/Rock"));
+            assert!(!path_under("/Music/Rock/a.mp3", "/music/rock"));
+        }
+        assert!(path_under_key("music/rock", "music"));
+        assert!(path_under_key("music", "music"));
+        assert!(!path_under_key("music2", "music"));
+        assert!(!path_under_key("music", ""));
     }
 
     #[test]

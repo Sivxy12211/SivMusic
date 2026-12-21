@@ -170,6 +170,63 @@ pub fn file_stem(video_id: &str) -> String {
     format!("id-{hex}")
 }
 
+fn stream_part_path(dir: &Path, video_id: &str, quality: &str, itag: i64) -> PathBuf {
+    dir.join(format!("{}-{}-{}.part", file_stem(video_id), normalize_quality(Some(quality)), itag))
+}
+
+fn is_current_part_for_stem(name: &str, video_id: &str) -> bool {
+    let prefix = format!("{}-", file_stem(video_id));
+    name.starts_with(&prefix) && name.ends_with(".part")
+}
+
+fn is_any_part_for_stem(name: &str, video_id: &str) -> bool {
+    let stem = file_stem(video_id);
+    name == format!("{stem}.part") || is_current_part_for_stem(name, video_id)
+}
+
+fn remove_parts_for_stem(dir: &Path, video_id: &str) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if is_any_part_for_stem(&name, video_id) {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
+async fn remove_parts_for_stem_async(dir: &Path, video_id: &str) {
+    let Ok(mut entries) = tokio::fs::read_dir(dir).await else { return };
+    while let Ok(Some(entry)) = entries.next_entry().await {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if is_any_part_for_stem(&name, video_id) {
+            let _ = tokio::fs::remove_file(entry.path()).await;
+        }
+    }
+}
+
+async fn clean_orphan_parts(dir: &Path, queued_video_ids: &[String]) {
+    let Ok(mut entries) = tokio::fs::read_dir(dir).await else { return };
+    while let Ok(Some(entry)) = entries.next_entry().await {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if !name.ends_with(".part") {
+            continue;
+        }
+        if queued_video_ids.iter().any(|id| is_current_part_for_stem(&name, id)) {
+            continue;
+        }
+        let _ = tokio::fs::remove_file(entry.path()).await;
+    }
+}
+
+fn queued_video_ids(db: &Db) -> Vec<String> {
+    db.with_conn(|c| {
+        let mut stmt = c.prepare("SELECT video_id FROM offline_queue WHERE state='queued'")?;
+        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+        Ok(rows.flatten().collect())
+    })
+    .unwrap_or_default()
+}
+
 /// Container extension from the URL, response content type, then the itag's family.
 pub fn choose_ext(url: &str, content_type: Option<&str>, itag: i64) -> &'static str {
     let decoded = urlencoding::decode(url)
@@ -635,6 +692,8 @@ impl OfflineManager {
         });
         let this = Arc::clone(self);
         tauri::async_runtime::spawn(async move {
+            let ids = queued_video_ids(&this.state.db);
+            clean_orphan_parts(&this.dir, &ids).await;
             loop {
                 this.dispatch();
                 tokio::select! {
@@ -709,18 +768,17 @@ impl OfflineManager {
 
     async fn run_job(self: &Arc<Self>, video_id: String) {
         let outcome = self.job_inner(&video_id).await;
-        let part = self.dir.join(format!("{}.part", file_stem(&video_id)));
         match outcome {
             JobOutcome::Done => {}
             JobOutcome::Cancelled => {
                 let _ = self.state.db.with_conn(|c| {
                     c.execute("DELETE FROM offline_queue WHERE video_id=?1", [&video_id])
                 });
-                let _ = std::fs::remove_file(&part);
+                remove_parts_for_stem_async(&self.dir, &video_id).await;
                 self.emit_changed();
             }
             JobOutcome::BudgetPaused(total) => {
-                let _ = std::fs::remove_file(&part);
+                remove_parts_for_stem_async(&self.dir, &video_id).await;
                 let _ = self.state.db.with_conn(|c| {
                     c.execute(
                         "UPDATE offline_queue SET state='queued', progress_bytes=0, total_bytes=?2, \
@@ -732,7 +790,7 @@ impl OfflineManager {
                 self.emit_changed();
             }
             JobOutcome::Failed(msg) => {
-                let _ = std::fs::remove_file(&part);
+                remove_parts_for_stem_async(&self.dir, &video_id).await;
                 let _ = self.state.db.with_conn(|c| {
                     c.execute(
                         "UPDATE offline_queue SET state='failed', error=?2 WHERE video_id=?1",
@@ -783,8 +841,7 @@ impl OfflineManager {
         }
         let quality = normalize_quality(Some(&row.quality));
         let stem = file_stem(video_id);
-        let _ = std::fs::create_dir_all(&self.dir);
-        let part_path = self.dir.join(format!("{stem}.part"));
+        let _ = tokio::fs::create_dir_all(&self.dir).await;
         let song_secs = parse_duration_secs(song.duration.as_deref());
 
         let mut redownloads = 0usize;
@@ -797,10 +854,11 @@ impl OfflineManager {
                 "live streams and podcast episodes can't be downloaded".into(),
             );
         }
+        let mut part_path = stream_part_path(&self.dir, video_id, quality, data.itag);
         let mut ext = choose_ext(&data.stream_url, None, data.itag);
         let mut final_path = self.dir.join(format!("{stem}.{ext}"));
 
-        let part_len = std::fs::metadata(&part_path).map(|m| m.len()).unwrap_or(0);
+        let part_len = tokio::fs::metadata(&part_path).await.map(|m| m.len()).unwrap_or(0);
         let mut offset = resume_offset(part_len, None);
         let mut total: Option<u64> = None;
         let mut budget_checked = false;
@@ -849,6 +907,16 @@ impl OfflineManager {
                                 "live streams and podcast episodes can't be downloaded".into(),
                             );
                         }
+                        let next_part = stream_part_path(&self.dir, video_id, quality, d.itag);
+                        if next_part != part_path {
+                            let _ = tokio::fs::remove_file(&part_path).await;
+                        }
+                        // A refused URL is never trusted to be the same byte stream: start over.
+                        let _ = tokio::fs::remove_file(&next_part).await;
+                        part_path = next_part;
+                        offset = 0;
+                        total = None;
+                        budget_checked = false;
                         data = d;
                         ext = choose_ext(&data.stream_url, None, data.itag);
                         final_path = self.dir.join(format!("{stem}.{ext}"));
@@ -879,7 +947,7 @@ impl OfflineManager {
                     };
                     if rstart != offset {
                         if rstart == 0 {
-                            let _ = std::fs::remove_file(&part_path);
+                            let _ = tokio::fs::remove_file(&part_path).await;
                             offset = 0;
                         } else {
                             return JobOutcome::Failed(
@@ -893,7 +961,7 @@ impl OfflineManager {
                 }
                 200 => {
                     if offset > 0 {
-                        let _ = std::fs::remove_file(&part_path);
+                        let _ = tokio::fs::remove_file(&part_path).await;
                         offset = 0;
                     }
                 }
@@ -907,7 +975,7 @@ impl OfflineManager {
                     return JobOutcome::Failed("server sent an empty file".into());
                 }
                 if offset > t {
-                    let _ = std::fs::remove_file(&part_path);
+                    let _ = tokio::fs::remove_file(&part_path).await;
                     offset = 0;
                 }
                 if !budget_checked {
@@ -924,14 +992,16 @@ impl OfflineManager {
                 break;
             }
 
-            let mut file =
-                match std::fs::OpenOptions::new().create(true).append(true).open(&part_path) {
-                    Ok(f) => f,
-                    Err(e) => {
-                        return JobOutcome::Failed(format!("could not open download file: {e}"))
-                    }
-                };
-            use std::io::Write;
+            let mut file = match tokio::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(&part_path)
+                .await
+            {
+                Ok(f) => f,
+                Err(e) => return JobOutcome::Failed(format!("could not open download file: {e}")),
+            };
+            use tokio::io::AsyncWriteExt;
             let offset_at_start = offset;
             let bounded_206 = status_code == 206;
             let requested_len = end.saturating_sub(start).saturating_add(1);
@@ -968,7 +1038,7 @@ impl OfflineManager {
                     finished_body = true;
                     break;
                 }
-                if let Err(e) = file.write_all(bytes) {
+                if let Err(e) = file.write_all(bytes).await {
                     drop(file);
                     return JobOutcome::Failed(format!("could not write download: {e}"));
                 }
@@ -992,7 +1062,14 @@ impl OfflineManager {
             if total.is_none() {
                 if bounded_206 {
                     let received = offset.saturating_sub(offset_at_start);
-                    let resp_ended = matches!(resp.chunk().await, Ok(None));
+                    let resp_ended = match tokio::time::timeout(READ_TIMEOUT, resp.chunk()).await {
+                        Ok(Ok(None)) => true,
+                        Ok(Ok(Some(_))) => false,
+                        Ok(Err(e)) => {
+                            return JobOutcome::Failed(format!("download interrupted: {e}"));
+                        }
+                        Err(_) => return JobOutcome::Failed("download timed out".into()),
+                    };
                     if received < requested_len || resp_ended {
                         // A bounded range that ended short is the end of the file.
                         total = Some(offset);
@@ -1020,10 +1097,8 @@ impl OfflineManager {
                 return JobOutcome::Failed("download ended early".into());
             }
         }
-        if final_path.exists() {
-            let _ = std::fs::remove_file(&final_path);
-        }
-        if let Err(e) = std::fs::rename(&part_path, &final_path) {
+        let _ = tokio::fs::remove_file(&final_path).await;
+        if let Err(e) = tokio::fs::rename(&part_path, &final_path).await {
             return JobOutcome::Failed(format!("could not finish download: {e}"));
         }
         let duration_secs = data
@@ -1059,7 +1134,7 @@ impl OfflineManager {
             Ok(())
         });
         if let Err(e) = stored {
-            let _ = std::fs::remove_file(&final_path);
+            let _ = tokio::fs::remove_file(&final_path).await;
             return JobOutcome::Failed(format!("could not save download: {e}"));
         }
         self.emit_progress(video_id, bytes, bytes, "ready");
@@ -1166,7 +1241,7 @@ impl OfflineManager {
             .state
             .db
             .with_conn(|c| c.execute("DELETE FROM offline_queue WHERE video_id=?1", [video_id]));
-        let _ = std::fs::remove_file(self.dir.join(format!("{}.part", file_stem(video_id))));
+        remove_parts_for_stem(&self.dir, video_id);
         clear_budget_pauses(&self.state.db);
         self.emit_changed();
         self.notify.notify_one();
@@ -1187,7 +1262,7 @@ impl OfflineManager {
             let _ = std::fs::remove_file(p);
         }
         if !running {
-            let _ = std::fs::remove_file(self.dir.join(format!("{}.part", file_stem(video_id))));
+            remove_parts_for_stem(&self.dir, video_id);
         }
         clear_budget_pauses(&self.state.db);
         self.emit_changed();
@@ -1215,12 +1290,11 @@ impl OfflineManager {
         if let Ok(entries) = std::fs::read_dir(&self.dir) {
             for entry in entries.flatten() {
                 let name = entry.file_name().to_string_lossy().into_owned();
-                if name.ends_with(".part") {
-                    let stem = name.trim_end_matches(".part");
-                    if running_now.iter().any(|id| file_stem(id) == stem) {
-                        // A cancelled job's task removes its own `.part` when it wakes.
-                        continue;
-                    }
+                if name.ends_with(".part")
+                    && running_now.iter().any(|id| is_current_part_for_stem(&name, id))
+                {
+                    // A cancelled job's task removes its own `.part` when it wakes.
+                    continue;
                 }
                 let _ = std::fs::remove_file(entry.path());
             }
@@ -1267,6 +1341,25 @@ mod tests {
             duration: Some("3:02".into()),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn stream_parts_are_scoped_by_quality_itag_and_cleanup_by_stem() {
+        let dir = tempfile::tempdir().unwrap();
+        let high = stream_part_path(dir.path(), "abc", "high", 251);
+        let low = stream_part_path(dir.path(), "abc", "data-saver", 249);
+        assert_ne!(high, low);
+        assert_eq!(high.file_name().unwrap(), "abc-high-251.part");
+        assert_eq!(low.file_name().unwrap(), "abc-data_saver-249.part");
+        std::fs::write(dir.path().join("abc.part"), b"legacy").unwrap();
+        std::fs::write(&high, b"new").unwrap();
+        std::fs::write(&low, b"new").unwrap();
+        std::fs::write(dir.path().join("other-high-251.part"), b"keep").unwrap();
+        remove_parts_for_stem(dir.path(), "abc");
+        assert!(!high.exists());
+        assert!(!low.exists());
+        assert!(!dir.path().join("abc.part").exists());
+        assert!(dir.path().join("other-high-251.part").exists());
     }
 
     #[test]

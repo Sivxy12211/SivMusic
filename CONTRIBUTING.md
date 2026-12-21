@@ -62,8 +62,8 @@ commas). Match the style of the file you are in.
 ```bash
 cargo test --all                                        # everything, no network
 cargo test -p sivmusic-app --lib -- --ignored --nocapture   # hits live lyrics APIs
-cd ui && npm run check                                  # svelte-check + types
-cd ui && npm test                                       # Node self-checks (38 files)
+cd ui && pnpm check                                    # svelte-check + types
+cd ui && pnpm test                                      # Node self-checks (43 files)
 ```
 
 Tests that talk to the network are `#[ignore]`d so the default run works

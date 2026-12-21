@@ -4,8 +4,8 @@
 1 ICON "sivmusic-setup.ico"
 
 1 VERSIONINFO
- FILEVERSION 1,0,0,0
- PRODUCTVERSION 1,0,0,0
+ FILEVERSION 1,1,0,0
+ PRODUCTVERSION 1,1,0,0
  FILEFLAGSMASK 0x3fL
  FILEFLAGS 0x0L
  FILEOS 0x40004L
@@ -17,11 +17,11 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "SivMusic"
             VALUE "FileDescription", "SivMusic Setup"
-            VALUE "FileVersion", "1.0.0.0"
+            VALUE "FileVersion", "1.1.0.0"
             VALUE "InternalName", "sivmusic-setup"
-            VALUE "OriginalFilename", "SivMusic-Setup-1.0.0.exe"
+            VALUE "OriginalFilename", "SivMusic-Setup-1.1.0.exe"
             VALUE "ProductName", "SivMusic"
-            VALUE "ProductVersion", "1.0.0"
+            VALUE "ProductVersion", "1.1.0"
         END
     END
     BLOCK "VarFileInfo"

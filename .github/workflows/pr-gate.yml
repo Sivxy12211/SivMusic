@@ -8,7 +8,7 @@ name: PR gate
 # through the API, which is what makes pull_request_target safe here. Keep it that way.
 #
 # Note: pull_request_target runs the workflow file from the PR's base branch, so a PR opened against
-# master is gated by master's copy of this file.
+# a branch is gated by that branch's copy of this file.
 
 on:
   pull_request_target:
@@ -25,7 +25,7 @@ jobs:
       && github.event.pull_request.user.type != 'Bot'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/github-script@v7
+      - uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
             const MAX_OPEN = 2;      // open PRs one person may have at a time
@@ -66,7 +66,7 @@ jobs:
 
             const msg = [
               `Thanks for the PR. It was closed automatically because ${reason}`,
-              "SivMusic gets more PRs than I can review, so a change needs an issue I've agreed to first: one labelled `accepted`, or a bug I've given a priority (`p0`, `p1` or `p2`). Link it in the description, for example `Closes #123`, and open a new PR. The full rules are in [CONTRIBUTING.md](https://github.com/SivMusic/sivmusic/blob/dev/CONTRIBUTING.md).",
+              `SivMusic gets more PRs than I can review, so a change needs an issue I've agreed to first: one labelled \`accepted\`, or a bug I've given a priority (\`p0\`, \`p1\` or \`p2\`). Link it in the description, for example \`Closes #123\`, and open a new PR. The full rules are in [CONTRIBUTING.md](${pr.base.repo.html_url}/blob/${pr.base.repo.default_branch}/CONTRIBUTING.md).`,
               "Thanks for understanding.",
             ].join('\n\n');
             await github.rest.issues.createComment({ owner, repo, issue_number: pr.number, body: msg });

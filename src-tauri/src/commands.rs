@@ -2638,11 +2638,16 @@ pub async fn set_playlist_cover(
         };
         state.db.delete_setting(&key);
         if let Some(old) = stored {
-            let _ = std::fs::remove_file(old);
+            let _ = tokio::fs::remove_file(old).await;
         }
         return Ok(CoverResult { cover: None, thumbnail });
     };
-    store_cover(&app, &state, &playlist_id, std::path::Path::new(&src))
+    let st = Arc::clone(state.inner());
+    tauri::async_runtime::spawn_blocking(move || {
+        store_cover(&app, &st, &playlist_id, std::path::Path::new(&src))
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Copy an image in as a playlist's artwork, answer the local copy, and send it on to YouTube
@@ -2725,7 +2730,7 @@ fn sync_cover(state: &Arc<AppState>, playlist_id: &str, path: String) {
         };
         // Read here, not on the command's thread: the file was just written and the caller has its
         // answer already.
-        let result = match std::fs::read(&path) {
+        let result = match tokio::fs::read(&path).await {
             Ok(image) => state.it.playlist_set_cover(client, &playlist_id, image).await,
             Err(e) => Err(innertube::Error::Other(e.to_string())),
         };
@@ -4178,36 +4183,52 @@ pub fn quit_app(app: tauri::AppHandle) {
 /// The bug-report blob for Settings ▸ About: environment header plus the redacted tail of
 /// `sivmusic.log`. See `crate::diagnostics`.
 #[tauri::command]
-pub fn diagnostics(app: tauri::AppHandle, state: St<'_>) -> String {
-    crate::diagnostics::report(&app, &state.db)
+pub async fn diagnostics(app: tauri::AppHandle, state: St<'_>) -> Result<String, String> {
+    let db = state.db.clone();
+    tauri::async_runtime::spawn_blocking(move || crate::diagnostics::report(&app, &db))
+        .await
+        .map_err(|e| format!("diagnostics failed: {e}"))
 }
 
 /// The environment block on its own, for prefilling the bug form's `system` field. GitHub's query
 /// parameters only reach `input` and `textarea` fields, so this is how the app tells us what it is
 /// running on without the user typing it.
 #[tauri::command]
-pub fn diagnostics_summary(app: tauri::AppHandle, state: St<'_>) -> String {
-    crate::diagnostics::summary(&app, &state.db)
+pub async fn diagnostics_summary(app: tauri::AppHandle, state: St<'_>) -> Result<String, String> {
+    let db = state.db.clone();
+    tauri::async_runtime::spawn_blocking(move || crate::diagnostics::summary(&app, &db))
+        .await
+        .map_err(|e| format!("diagnostics failed: {e}"))
 }
 
 /// The same text written to a path the user picked in a save dialog, for attaching to an issue
 /// when it is too long to paste comfortably.
 #[tauri::command]
-pub fn save_diagnostics(app: tauri::AppHandle, state: St<'_>, path: String) -> Result<(), String> {
-    std::fs::write(&path, crate::diagnostics::report(&app, &state.db)).map_err(|e| e.to_string())
+pub async fn save_diagnostics(
+    app: tauri::AppHandle,
+    state: St<'_>,
+    path: String,
+) -> Result<(), String> {
+    let db = state.db.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        std::fs::write(&path, crate::diagnostics::report(&app, &db)).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// The webview's own errors, into the same log file as everything else. Without this a blank
 /// screen or a rejected `invoke` leaves no trace at all in the log a user hands over.
 #[tauri::command]
-pub fn log_ui(level: String, message: String) {
+pub async fn log_ui(level: String, message: String) {
     // Bounded: a throwing `$effect` re-fires every frame, and the file has no size cap.
     let message: String = message.chars().take(2000).collect();
-    match level.as_str() {
+    let _ = tauri::async_runtime::spawn_blocking(move || match level.as_str() {
         "info" => tracing::info!(target: "ui", "{message}"),
         "warn" => tracing::warn!(target: "ui", "{message}"),
         _ => tracing::error!(target: "ui", "{message}"),
-    }
+    })
+    .await;
 }
 
 // --- Last.fm scrobbling ---------------------------------------------------------------------

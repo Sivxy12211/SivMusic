@@ -1602,10 +1602,33 @@ impl InnerTube {
             Err(Error::Http(e)) => match e.status().map(|s| s.as_u16()) {
                 Some(401) => {
                     let browse_id = format!("VL{}", strip_vl(playlist_id));
-                    if self.playlist(client, &browse_id, None).await?.collaborative {
-                        Ok(false)
-                    } else {
+                    // Read the page without waking the healer. This 401 is the invite's answer,
+                    // not proof of a dead session: a heal here is the account switch #651 came
+                    // from, and `browse`'s retry would make a `never wakes the healer` call heal.
+                    let value = match self
+                        .post_no_heal(
+                            "browse",
+                            client,
+                            &serde_json::json!({
+                                "context": self.context_for(client),
+                                "browseId": browse_id,
+                            }),
+                            true,
+                        )
+                        .await
+                    {
+                        Ok(v) => v,
+                        Err(Error::Http(e)) if e.status().is_some_and(|s| s == 401 || s == 403) => {
+                            return Err(Error::InviteInvalid);
+                        }
+                        Err(e) => return Err(e),
+                    };
+                    if (self.is_logged_in() && browse::is_signed_out(&value))
+                        || !browse::parse_playlist(&value).collaborative
+                    {
                         Err(Error::InviteInvalid)
+                    } else {
+                        Ok(false)
                     }
                 }
                 Some(400 | 403 | 404) => Err(Error::InviteInvalid),
