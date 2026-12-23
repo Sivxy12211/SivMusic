@@ -362,8 +362,17 @@ for (const name of ['FamiliarArtists', 'PortraitCard', 'CommunityCard']) {
 	const file = read(join(components, `${name}.svelte`));
 	ok(!file.includes('backdrop-blur'), `${name} grid artwork controls carry no blur`);
 }
-const miniPlayer = read(join(components, 'MiniPlayer.svelte'));
-ok(miniPlayer.includes('lg-sheet lg-sheet-strong') && !miniPlayer.includes('bg-card'), 'MiniPlayer window uses the strong flat sheet, not an opaque card');
+const miniPlayer = stripHtmlComments(read(join(components, 'MiniPlayer.svelte')));
+const miniRoot =
+	miniPlayer.match(/<div\b(?=[^>]*\bdata-tauri-drag-region="deep")[^>]*>/)?.[0] ?? '';
+ok(
+	miniRoot.includes('mini-glass') && !miniPlayer.includes('lg-sheet'),
+	'MiniPlayer root uses .mini-glass instead of the sheet'
+);
+ok(
+	!miniPlayer.includes('bg-card') && !miniPlayer.includes('backdrop-blur'),
+	'MiniPlayer has no opaque card or blur'
+);
 const theater = stripHtmlComments(read(join(components, 'TheaterMode.svelte')));
 ok(theater.includes('lg-glass lg-glass-pop lg-glass-interactive'), 'Theater up-next plate uses interactive glass pop');
 ok(!theater.includes('backdrop-blur'), 'Theater mode carries no backdrop blur');

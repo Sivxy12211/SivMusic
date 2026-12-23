@@ -51,22 +51,22 @@ No Electron, no bundled browser, no ads in the audio, no telemetry.</p>
 
 ## Install (Windows)
 
-Prebuilt installers are attached to the [v1.1.0 release](https://github.com/Sivxy12211/SivMusic/releases/tag/v1.1.0):
+Prebuilt installers are attached to the [v1.2.0 release](https://github.com/Sivxy12211/SivMusic/releases/tag/v1.2.0):
 
 | File | What it does |
 | --- | --- |
-| `SivMusic-Setup-1.1.0.exe` | **Recommended.** SivMusic setup wizard. Installs the app (`SivMusic.exe`), `libmpv-2.dll`, the VC++ runtime DLLs and license files to `%LOCALAPPDATA%\Programs\SivMusic`, adds Start Menu and Desktop shortcuts plus an Add/Remove Programs entry, and installs WebView2 first if it is missing. Supports `--install-silent`. |
-| `sivmusic_1.1.0_x64-setup.exe` | Standard NSIS installer, per-user (`%LOCALAPPDATA%\sivmusic`). Silent: `sivmusic_1.1.0_x64-setup.exe /S`. |
-| `sivmusic_1.1.0_x64_en-US.msi` | MSI package, per-machine (`Program Files`). Requires administrator rights. Silent: `msiexec /i sivmusic_1.1.0_x64_en-US.msi /qn`. |
+| `SivMusic-Setup-1.2.0.exe` | **Recommended.** SivMusic setup wizard. Installs the app (`SivMusic.exe`), `libmpv-2.dll`, the VC++ runtime DLLs and license files to `%LOCALAPPDATA%\Programs\SivMusic`, adds Start Menu and Desktop shortcuts plus an Add/Remove Programs entry, and installs WebView2 first if it is missing. Supports `--install-silent`. |
+| `sivmusic_1.2.0_x64-setup.exe` | Standard NSIS installer, per-user (`%LOCALAPPDATA%\sivmusic`). Silent: `sivmusic_1.2.0_x64-setup.exe /S`. |
+| `sivmusic_1.2.0_x64_en-US.msi` | MSI package, per-machine (`Program Files`). Requires administrator rights. Silent: `msiexec /i sivmusic_1.2.0_x64_en-US.msi /qn`. |
 
 Every installer has a matching `.sha256` file. Verify in PowerShell before running:
 
 ```powershell
-(Get-FileHash .\SivMusic-Setup-1.1.0.exe -Algorithm SHA256).Hash.ToLower()
-Get-Content .\SivMusic-Setup-1.1.0.exe.sha256
+(Get-FileHash .\SivMusic-Setup-1.2.0.exe -Algorithm SHA256).Hash.ToLower()
+Get-Content .\SivMusic-Setup-1.2.0.exe.sha256
 ```
 
-Uninstall from **Settings → Apps** (listed as `SivMusic`), or run the bundled `sivmusic-uninstall.exe`. NSIS uninstalls with `uninstall.exe /S`; MSI removes with `msiexec /x sivmusic_1.1.0_x64_en-US.msi /qn`.
+Uninstall from **Settings → Apps** (listed as `SivMusic`), or run the bundled `sivmusic-uninstall.exe`. NSIS uninstalls with `uninstall.exe /S`; MSI removes with `msiexec /x sivmusic_1.2.0_x64_en-US.msi /qn`.
 
 The installers are not code-signed yet, so SmartScreen may ask for confirmation on first launch.
 

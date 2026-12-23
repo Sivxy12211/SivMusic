@@ -18,6 +18,7 @@ export const WEB_PREF_KEYS = [
 	'lyrics_size', // components/LyricsView.svelte
 	'lyrics_romanized', // components/LyricsView.svelte
 	'lyrics_translated', // components/LyricsView.svelte
+	'mini_lyrics', // components/MiniPlayer.svelte
 	'playlist_sort', // routes/playlist/[id]/+page.svelte
 	'new_playlist_where', // components/NewPlaylistDialog.svelte
 	'playlist_suggestions_hidden', // components/PlaylistSuggestions.svelte

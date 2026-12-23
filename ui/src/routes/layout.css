@@ -2330,6 +2330,148 @@ html:not(.theme-aurora):not(.theme-aurora-day):not(.theme-amoled) [data-app-shel
 	}
 }
 
+/* --- Mini player glass material ------------------------------------------- */
+
+/* Fixed per-mode material tokens: the mini window is its own material, so custom themes cannot
+   lower its contrast over a see-through backdrop. Light first; dark second so it wins on :root,
+   while `.dark.theme-aurora-day` keeps the light set through its two-class specificity. */
+:root, .theme-aurora-day, .dark.theme-aurora-day {
+	--mini-tint: rgb(250 250 252 / 74%);
+	--mini-sheen: rgb(255 255 255 / 5%);
+	--mini-fg: #141418;
+	--mini-muted-fg: #3f3f46;
+	--mini-accent: #4338ca;
+	--mini-accent-fg: #ffffff;
+	--mini-muted: rgb(0 0 0 / 8%);
+	--mini-border: rgb(20 20 24 / 14%);
+	--mini-rim-1: rgb(255 255 255 / 85%);
+	--mini-rim-2: rgb(20 20 24 / 12%);
+	--mini-rim-3: rgb(67 56 202 / 30%);
+}
+
+.dark, .theme-aurora, .theme-amoled {
+	--mini-tint: rgb(22 22 26 / 74%);
+	--mini-sheen: rgb(255 255 255 / 5%);
+	--mini-fg: #f7f7fb;
+	--mini-muted-fg: #dcdce2;
+	--mini-accent: #c4ceff;
+	--mini-accent-fg: #101018;
+	--mini-muted: rgb(255 255 255 / 12%);
+	--mini-border: rgb(255 255 255 / 16%);
+	--mini-rim-1: rgb(255 255 255 / 34%);
+	--mini-rim-2: rgb(255 255 255 / 10%);
+	--mini-rim-3: rgb(196 206 255 / 28%);
+}
+
+/* No backdrop-filter and no refraction: the tint is translucent over the transparent Tauri
+   window, and Windows adds native acrylic behind it when available. */
+.mini-glass {
+	isolation: isolate;
+	border-radius: 16px;
+	background-color: var(--mini-tint);
+	background-image: linear-gradient(180deg, var(--mini-sheen) 0%, transparent 48%);
+	border-color: var(--mini-border);
+}
+
+/* Same 1px gradient-mask rim as liquid glass, using the fixed mini rim tokens. */
+.mini-glass::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	border-radius: inherit;
+	padding: 1px;
+	pointer-events: none;
+	background: linear-gradient(135deg, var(--mini-rim-1) 0%, var(--mini-rim-2) 45%, var(--mini-rim-3) 100%);
+	-webkit-mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+	-webkit-mask-composite: xor;
+	mask: linear-gradient(black 0 0) content-box exclude, linear-gradient(black 0 0);
+}
+
+/* Children inside the widget consume semantic tokens; map the six they use onto the mini palette. */
+[data-mini-tokens] {
+	--foreground: var(--mini-fg);
+	--muted-foreground: var(--mini-muted-fg);
+	--primary: var(--mini-accent);
+	--primary-foreground: var(--mini-accent-fg);
+	--muted: var(--mini-muted);
+	--ring: var(--mini-accent);
+}
+
+/* Whole-line crossfade for the compact lyric row: compositor-only opacity and translate. */
+@keyframes mini-lyric-in {
+	from {
+		opacity: 0;
+		transform: translate3d(0, 2px, 0);
+	}
+	to {
+		opacity: 1;
+		transform: translate3d(0, 0, 0);
+	}
+}
+@keyframes mini-lyric-out {
+	from {
+		opacity: 1;
+		transform: translate3d(0, 0, 0);
+	}
+	to {
+		opacity: 0;
+		transform: translate3d(0, -2px, 0);
+	}
+}
+.mini-lyric-out {
+	pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.mini-lyric-in {
+		animation: mini-lyric-in var(--motion-standard) var(--ease-out) both;
+	}
+	.mini-lyric-out {
+		animation: mini-lyric-out var(--motion-standard) var(--ease-out) both;
+	}
+}
+
+/* Opaque fallbacks: the fixed mini palette gives way to the theme's own card and text tokens.
+   Declared before high contrast so high contrast wins when both media features match. */
+@media (prefers-reduced-transparency: reduce) {
+	.mini-glass {
+		background-color: var(--card);
+		background-image: none;
+		border-color: var(--border);
+		box-shadow: none;
+	}
+	.mini-glass::after {
+		display: none;
+	}
+	[data-mini-tokens] {
+		--foreground: inherit;
+		--muted-foreground: inherit;
+		--primary: inherit;
+		--primary-foreground: inherit;
+		--muted: inherit;
+		--ring: inherit;
+	}
+}
+@media (prefers-contrast: more) {
+	.mini-glass {
+		background-color: var(--card);
+		background-image: none;
+		border-color: var(--border);
+		box-shadow: inset 0 0 0 1px var(--foreground);
+	}
+	.mini-glass::after {
+		display: none;
+	}
+	[data-mini-tokens] {
+		--foreground: inherit;
+		--muted-foreground: inherit;
+		--primary: inherit;
+		--primary-foreground: inherit;
+		--muted: inherit;
+		--ring: inherit;
+	}
+}
+
 /* Respect users who ask the OS to minimise motion. */
 @media (prefers-reduced-motion: reduce) {
 	*, *::before, *::after {

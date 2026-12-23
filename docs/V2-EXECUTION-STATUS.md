@@ -582,6 +582,199 @@ Debug build (`target/debug/sivmusic-app.exe`) against Vite preview
   glass surfaces / 3 refracting, no open dialog/popover/Now Playing view. Test processes
   and preview server were stopped after capture; changes remain uncommitted.
 
+## Mini player lyric line + glass (2026-12-22)
+
+This pass adds the compact mini-player synced lyric row, the persisted `mini_lyrics`
+toggle (default on), and the mini glass surface. Work remained uncommitted on `main` at
+`663a71c`; no commits, pushes, tags, dependency changes, new IPC commands, or locale
+changes were made and the app version stays `1.1.0`.
+
+### Gates (fresh run)
+
+- `cd ui && pnpm check` - exit 0, `svelte-check found 0 errors and 0 warnings`.
+- `cd ui && pnpm test` - exit 0, `44/44 self-checks passed`, including
+  `mini.check.ts`, `layout.check.ts`, and `webprefs.check.mjs`.
+- `cd ui && pnpm build` - exit 0, `✓ built in 28.45s`, `Wrote site to "build"`, `done`.
+- `cargo fmt --all -- --check` - exit 0 (no output).
+- `cargo clippy --workspace --all-targets -- -D warnings` - exit 0,
+  `Finished dev profile ... in 25.30s` (no warnings).
+- `$env:RUSTFLAGS='-L native=.libmpv'; cargo test --all` - exit 0; 18 test binaries,
+  `915 passed; 0 failed; 12 ignored` (239, 88, 8, 50, 503 + 11 ignored, 27, plus
+  zero-test/doc binaries and one ignored suite). Plain `cargo test --all` without
+  `RUSTFLAGS` fails at link with `LNK1181: cannot open input file 'mpv.lib'`; the
+  rerun with `RUSTFLAGS` is the passing result above.
+- Release build:
+  `$env:RUSTFLAGS='-L native=.libmpv'; $env:STATIC_VCRUNTIME='true'; cargo build --release -p sivmusic-app --features tauri/custom-protocol`
+  - exit 0, 6m 42s; `target\release\sivmusic-app.exe` = 137,299,456 bytes,
+    2026-12-23 10:20:24; `libmpv-2.dll` present beside it (117,532,160 bytes,
+    2026-10-10 02:16:23).
+  - vs Task 1 baseline 137,021,952 bytes (2026-12-21 09:48:24): **+277,504 bytes**.
+  - vs the pre-fallback acrylic build 137,304,576 bytes: **-5,120 bytes**.
+- `git diff --check` clean; content changes are limited to four tracked UI files, two
+  new UI files, and the spec/plan docs. `src-tauri/src/mini.rs` and
+  `src-tauri/src/lib.rs` are byte-identical to HEAD (`git hash-object` matches
+  `d5026e6...` / `65cd4ef...`); `mini.rs` appears modified only from line endings.
+
+### Bundle inventory (`ui/build/_app/immutable`)
+
+Task 1 baseline: 215 files / 6,965,802 bytes; `.js` 152 / 5,150,971; `.css` 20 /
+321,836; `.woff2` 41 / 1,421,148; remaining `.png` + `.svg` 71,847 bytes.
+
+Fresh Step 2 inventory: 215 files / 6,971,017 bytes; `.js` 152 / 5,153,509
+(+2,538); `.css` 20 / 324,513 (+2,677); `.woff2` 41 / 1,421,148 (0); `.png` 1 /
+30,722; `.svg` 1 / 41,125. Delta: **+0 files / +5,215 bytes**.
+
+Built CSS `ui/build/_app/immutable/assets/0.DWaGmLfE.css` contains the `.mini-glass`
+rules. The full built CSS has 2 minified `backdrop-filter` matches, both from existing
+liquid-glass/subscriber-bar/utility rules; the 3,156-character `.mini-glass` block
+adds 0 `backdrop-filter` matches, and there is no new animation loop.
+
+### Real-window checklist (release build, WebView2)
+
+1. **Compact lyric line - passed.** A synced track shows the current line in the
+   second row and advances with playback. Line changes use the grid-cell crossfade
+   (`mini-lyric-in/out 0.2s`) and the progress indicator is a `scaleX` transform.
+   A long line scrolls with `Marquee` (`--marquee-dx: 259px`, 8.6s); under
+   `prefers-reduced-motion: reduce` it truncates instead. No word sweep, no per-word
+   spans, and 0 `requestAnimationFrame` callbacks owned by the mini lyric path over a
+   40 s probe; instrumentation was removed.
+2. **Toggle - passed.** Fresh profile starts on. Turning it off sets
+   `localStorage.mini_lyrics='0'`, `aria-pressed=false`, replaces the lyric row with
+   the muted artist line, and stops further `get_lyrics` calls on Next. Turning it on
+   sets `'1'`, `aria-pressed=true`, restores the grid and fetching; before the first
+   cue the artist is shown and then the cue appears. The choice survives closing and
+   reopening the mini window and an app restart. A preference backup export includes
+   `mini_lyrics`; `webprefs.check.mjs` passes.
+3. **Fallbacks - passed.** `t7-fallbacks.mjs` covered loading, track change, toggle
+   on/off, null/unsynced/instrumental lyrics, `EMPTY_CUE`, `PURE_NOTE_CUE`,
+   `VALID_LINE_A`, `UPDATED_B`, and fetch error: the artist remains visible with the
+   toggle on, 1 `get_lyrics` request per state, `stale_prev_lyric_flash=0`, the test
+   wrapper was uninstalled, and real lyrics were restored.
+4. **Glass and contrast - passed (liked visual only).** Tested compact and full layouts
+   over pure white and pure black in `default-light`, `default-dark`,
+   `aurora-day-dark` (stays light tokens), `amoled-dark`, and `tokyonight-dark`.
+   Checked title, lyric, artist, icons, toggle on/off, focus ring, hover fills,
+   lyrics-tab and liked states: no title/lyric collision with expand/mic buttons, the
+   compact cover fade remains, and the full-layout art shade and white text remain.
+   Because the app is signed out, the real `api.rate` write fails with a login error
+   and reverts; liked visual state was verified only through a temporary `/rate`
+   fetch stub (removed).
+5. **Fallback media features - passed.** At AMOLED baseline compact/full computed
+   `rgba(22, 22, 26, 0.74)`, sheen `linear-gradient(rgba(255, 255, 255, 0.05)...)`,
+   and `::after` rim. `prefers-reduced-transparency: reduce` gives opaque
+   `var(--card)` (`oklch(0 0 0)` / `[0,0,0,255]`), no sheen, border
+   `[255,255,255,36]`, no rim, and semantic tokens equal root tokens.
+   `prefers-contrast: more` gives the same plus the inset foreground ring
+   (`[250,250,250,255]`) and wins when both media queries match. Clearing emulation
+   restores the baseline. With no reduced-motion preference the long line truncates
+   (`ellipsis`, no marquee); with `prefers-reduced-motion: reduce` swaps are instant
+   (`1e-05s`, `outCount:0`) and button transitions are `1e-05s`. Injected test style
+   count is 0; `i5-*` screenshots inspected.
+6. **Windows native acrylic - failed on this machine; CSS-only fallback shipped under
+   Step 6.** Test machine registry reports `ProductName=Windows 10 Pro`,
+   `DisplayVersion=26H2`, `CurrentBuild=26300`, `UBR=9457`; single display 1920x1200
+   (working area 1920x1140) at 120 DPI (125%).
+   - Pre-fallback native acrylic at 125%: compact (400x110) and full (700x225) had
+     solid `84,84,84` square corners. With acrylic off, corner pixels showed the real
+     backdrop (compact TL `88,86,214`, TR `255,149,0`, BL `255,255,255`, BR
+     `255,149,0`; full TL `255,45,85`, TR `255,149,0`, BL `255,45,85`, BR
+     `255,149,0`, plus a different background), so `SetWindowRgn` cannot clip the DWM
+     acrylic corners and the plan forbids DWM corner/shadow calls. Native effect and
+     region code were removed from `mini.rs`/`lib.rs`; both files now match HEAD.
+   - Shipped CSS `.mini-glass`: 16px radius, 1px gradient-mask rim via `::after`, no
+     `backdrop-filter`, with reduced-transparency/contrast/motion fallbacks. Window
+     flags remain `.decorations(false).transparent(true).always_on_top(true).skip_taskbar(true).shadow(false).resizable(false)`.
+     Captures `i6-css-compact-pattern.png` / `i6-css-full-pattern.png` show the
+     pattern visible through the tint with clean rounded corners and 1px rim; corner
+     pixels match the old acrylic-off values, region `[none]`, DWM attr 38 `0x0`.
+   - Transparency off (`EnableTransparency=0` + fresh launch): the pattern is no
+     longer visible through the tint (opaque dark card over black); rounded corners
+     and content remain clean; registry value removed and re-verified absent.
+   - Drag/resize: native drag moved 1:1 from `(420,230)` to `(170,290)` in ~369 ms
+     with no lag; an earlier neutral-point drag moved 1:1 `(1190,190)` to `(890,270)`
+     in ~339 ms. Resize layout transitions measured compact ~86-98 ms and full
+     ~90-95 ms. These are CSS-only observations; native-acrylic drag/CPU/GPU could not
+     be measured after removal.
+7. **No regressions - passed with notes.** Widget queue/lyrics tabs switch and render
+   (queue 4 items -> lyrics 23 lines -> queue); seek moved 121 -> 150; volume moved
+   100 -> 44 -> mute/unmute; hover reveal works; play/pause paused drift 0; Next ->
+   `Eroplanong Papel`, Previous -> `Pusong Ligaw` (loaded in 28,246 ms,
+   `seekMax 303.901 -> 246.661`, auto-played, paused drift 0). Compact/full state and
+   `mini_position` persist in SQLite; tray restore while compact destroyed mini and
+   showed main; Back closed mini; reopening restored compact/full, position, `ls`, and
+   theme. Startup console: mini 20 events (all Tracking Prevention `log.warning`,
+   0 exceptions); main 241 events (1 existing updater manifest `console.error` +
+   240 Tracking Prevention warnings, 0 exceptions); `globals:[]`, `styleCount:0`,
+   `injected:0`. An earlier item-7 run logged 2 `Uncaught (in promise)` from
+   `api.seek(v)` during rapid Next -> Previous while mpv was loading (same pattern as
+   existing `PlayerRail`/`LyricsView`/`player.svelte.ts`); follow-up clean runs had
+   zero mini exceptions and no source change was made.
+
+### Step 4 measurements (release PID 16672, CSS-only surface)
+
+Method: `siv-mem2.ps1` aggregates `WorkingSetPrivate` (private WS) and private commit
+for the Rust host plus app-dedicated `msedgewebview2.exe` processes
+(`com.sivmusic.desktop` command line), excluding shared pages; `siv-cpu.ps1` sums
+process CPU time over 10 s and reports % of one core. All rows ran with CDP `:9222`
+active, so they include debug-attach overhead. n = process count.
+
+| State | n | Private WS | Private commit | CPU (% one core / 10 s) | GPU dedicated / 3D |
+| --- | --- | --- | --- | --- | --- |
+| main only, cold paused | 8 | 252.0 MB | 448.4 MB | 0.16% (0.016 CPU-s) | - |
+| mini full, cold paused, lyric on | 9 | 303.7 MB | 562.7 MB | 0.000% | - |
+| main + mini compact, paused, lyric on (accidental) | 9 | 303.9 MB | 564.1 MB | 0.16% | - |
+| main only, playing New Release Mix | 8 | 296.6 MB | 689.3 MB | 66.83% (6.688 CPU-s) | 265.1 MB / 3.56% avg, 4.38% max |
+| main only, playing Pusong Ligaw | 8 | 349.0 MB | 725.5 MB | 64.68% (6.469 CPU-s) | 277.2 MB / 3.94% avg, 5.08% max |
+| mini full, warm paused, lyric on | 9 | 388.1 MB | 757.3 MB | 0.000% | - |
+| mini compact, paused, lyric on | 9 | 393.3 MB | 766.2 MB | 0.31% (0.031/10.01 s) | 264.9 MB / 0% |
+| mini compact, paused, lyric off | 9 | 394.4 MB | 769.2 MB | 0.31% (0.031/10.00 s) | 265.7 MB / 0% |
+| mini full, playing, lyrics tab on (Waltz of Four Left Feet) | 9 | 526.5 MB | 951.5 MB | 67.79% (6.781/10.00 s) | 300.5 MB / 5.23% avg, 7.03% max |
+| mini compact, playing, lyric on | 9 | 515.9 MB | 883.0 MB | 47.01% (4.703/10.00 s) | 254.6 MB / counter sample invalid |
+| mini compact, playing, lyric off | 9 | 403.6 MB | 690.7 MB | 8.59% (0.859/10.00 s), 8.43% (0.844/10.01 s) | 172.4 MB / 0.15% avg, 0.22% max |
+
+Paused lyric on/off is identical within noise; playing with lyrics on adds the
+observed renderer/GPU work and memory. The warmed aggregate figures (388-526 MB) are
+above the documented ~110 MB target / ~150 MB ceiling and are recorded honestly rather
+than claimed as fixed. Task 1 mini-process baseline numbers are not present in the
+repo or this session, so memory/CPU before/after deltas are only available for bundle
+bytes and the release binary; older V2 release numbers are not a Task 1 mini baseline.
+
+### Cleanup and restored state
+
+- Helpers and evidence remained under `%LOCALAPPDATA%\Temp\opencode` only; no test
+  helpers in the repo.
+- Test app and helpers stopped; verified `sivmusic-app procs: 0` and app-dedicated
+  `msedgewebview2.exe procs: 0`.
+- SQLite backup written to `%LOCALAPPDATA%\Temp\opencode\sivmusic.sqlite.t7-backup`.
+  Restored settings read back as `mini_compact="false"`, `mini_position="170,290"`,
+  `volume="100"`; `localStorage.mini_lyrics` removed (default on); test `mini_lyrics`
+  key removed from the `auto_backup_web_prefs` snapshot (keys now `appearance`,
+  `custom-theme`, `lyrics_size`, `primary-theme`, `sivmusic:personal`, `zoom`).
+  Theme left at `amoled` + `dark`.
+- Registry `EnableTransparency` restored to absent; `AppsUseLightTheme=0`;
+  `.window-state.json` unchanged (main maximized and visible). Original Pusong Ligaw
+  queue/radio context (4-item queue, "Playing from Balang Araw Radio") is held in
+  memory only and was not restorable after stop.
+- Remaining working tree changes: `ui/src/lib/components/MiniPlayer.svelte` (+48/-5),
+  `ui/src/lib/layout.check.ts` (+11/-2), `ui/src/lib/webprefs.ts` (+1), `ui/src/routes/layout.css`
+  (+142), new `ui/src/lib/components/MiniLyricLine.svelte`, new `ui/src/lib/mini.check.ts`,
+  plus the untracked spec and plan docs. No commits or pushes.
+
+### Not verified on this machine / with this tooling
+
+- 100% and 150% display scaling and dragging between monitors with different scale:
+  only one 1920x1200 @125% display; display configuration was not changed.
+- Windows native acrylic CPU/GPU behavior and drag/resize feel on the shipped build:
+  native acrylic and region code were removed under Step 6; only pre-fallback
+  square-corner evidence and CSS-only measurements exist.
+- Task 1 mini-player memory/CPU baseline (not stored in the repo/session; only bundle
+  and binary before numbers exist).
+- Real YouTube like/dislike write and account persistence while signed out: only the
+  optimistic/liked visual state was checked via a temporary `/rate` stub, since real
+  `api.rate` fails fast with a login error and reverts.
+- Original listening queue/radio context after stopping the app (in-memory only and
+  modified by auto-advance/queue replacement before the final restore).
+
 ## Rules that do not change
 
 - Rust/libmpv remains the single playback authority. Position ticks stay isolated.

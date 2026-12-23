@@ -50,11 +50,22 @@
 	import { t } from '$lib/i18n.svelte';
 	import LiveBadge from './LiveBadge.svelte';
 	import ShuffleMark from './ShuffleMark.svelte';
+	import MiniLyricLine from './MiniLyricLine.svelte';
+	import { setWebPref } from '$lib/webprefs';
 
 	// Which of the two the right column is showing. Local, and reset when the widget is destroyed:
 	// nothing here is worth persisting. The queue is the default because it is the cheaper view —
 	// lyrics only fetch (and run the karaoke clock) while this is 'lyrics'.
 	let tab = $state<'queue' | 'lyrics'>('queue');
+
+	// The compact widget's synced lyric row, remembered across launches ('1' on, '0' off). Storage
+	// can throw in a hardened webview; the default stays on and the toggle still works in-session.
+	let lyricsOn = $state(true);
+	try {
+		lyricsOn = localStorage.getItem('mini_lyrics') !== '0';
+	} catch {
+		// Keep the default.
+	}
 
 	const now = $derived(playback.now);
 	const shuffleOn = $derived(playback.queue.shuffle ?? false);
@@ -72,6 +83,16 @@
 	const compact = $derived(width < 440);
 	// A failed resize leaves the window, and so the layout, as it was: nothing to roll back.
 	const setCompact = (on: boolean) => api.setMiniCompact(on).catch(() => {});
+	// Compact lyric-row toggle: state flips immediately; the remembered value goes through
+	// `setWebPref` so preference backup and restore carry it.
+	function toggleLyrics() {
+		lyricsOn = !lyricsOn;
+		try {
+			setWebPref('mini_lyrics', lyricsOn ? '1' : '0');
+		} catch {
+			// A failed write costs only the remembered choice.
+		}
+	}
 	// The compact widget's position line. Clamped: a position tick can land past a stale duration.
 	const progress = $derived(
 		playback.duration ? Math.min(1, playback.position / playback.duration) : 0
@@ -134,8 +155,11 @@
      (the compositor can't round an undecorated window for us — same trick as the main window). -->
 <div
 	data-tauri-drag-region="deep"
-	class="group relative flex h-screen w-screen select-none overflow-hidden rounded-2xl border lg-sheet lg-sheet-strong text-foreground"
+	class="group relative flex h-screen w-screen select-none overflow-hidden rounded-2xl border mini-glass"
 >
+	<!-- Mini token scope: the material's fixed palette replaces the theme's semantic colours
+	     inside the widget, so children resolve mini contrast tokens without touching shared UI. -->
+	<div data-mini-tokens class="relative flex h-full w-full min-w-0 text-foreground">
 	{#if compact}
 		<!-- Compact: what's playing and the transport, nothing else. The cover runs edge to edge on the
 		     left and dissolves into the card like the full widget's, and the text beside it sits on the
@@ -160,6 +184,20 @@
 			{/if}
 		{/key}
 
+		<!-- The compact lyric-row toggle sits beside expand; the full widget's mic button still
+		     switches the queue/lyrics column and is a separate control. -->
+		<button
+			class="absolute right-8 top-1.5 z-10 flex size-6 cursor-pointer items-center justify-center rounded-md transition-colors {lyricsOn
+				? 'text-primary'
+				: 'text-muted-foreground'} hover:bg-muted hover:text-foreground"
+			onclick={toggleLyrics}
+			title={t('player.lyrics')}
+			aria-label={t('player.lyrics')}
+			aria-pressed={lyricsOn}
+		>
+			<HugeiconsIcon icon={Mic01Icon} class="h-3.5 w-3.5" />
+		</button>
+
 		<button
 			class="absolute right-1.5 top-1.5 z-10 flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
 			onclick={() => setCompact(false)}
@@ -170,13 +208,17 @@
 		</button>
 
 		<div class="relative flex min-w-0 flex-1 flex-col justify-center py-2 pl-[96px] pr-2.5">
-			<!-- mr-6 keeps the title clear of the expand button. A margin, not padding: Marquee measures
-			     its box with clientWidth, which counts padding as room to spare. -->
+			<!-- mr-14 keeps the title clear of both top-right buttons. A margin, not padding: Marquee
+			     measures its box with clientWidth, which counts padding as room to spare. -->
 			<Marquee
 				text={now?.title ?? t('player.not_playing')}
-				class="mr-6 font-heading text-sm font-semibold leading-tight"
+				class="mr-14 font-heading text-sm font-semibold leading-tight"
 			/>
-			<Marquee text={now?.artists ?? ''} class="text-xs leading-snug text-muted-foreground" />
+			{#if lyricsOn}
+				<MiniLyricLine artist={now?.artists ?? ''} />
+			{:else}
+				<Marquee text={now?.artists ?? ''} class="text-xs leading-snug text-muted-foreground" />
+			{/if}
 			<div class="mt-1 flex items-center gap-1">
 				<button class={panelBtn} onclick={() => api.prevTrack()} aria-label={t('a11y.previous')}>
 					<HugeiconsIcon icon={PreviousIcon} class="h-4 w-4" />
@@ -520,4 +562,5 @@
 			</div>
 		</div>
 	{/if}
+	</div>
 </div>
