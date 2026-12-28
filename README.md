@@ -7,11 +7,12 @@
 <p align="center"><b>Your music, without the noise.</b></p>
 
 <p align="center">A native desktop YouTube Music client in Rust + Tauri, with a Svelte UI and libmpv audio.<br>
-No Electron, no bundled browser, no ads in the audio, no telemetry.</p>
+No Electron, no bundled browser, no ads in the audio, no telemetry.<br>
+A native Android client (Kotlin + Jetpack Compose, no mini player) lives in <a href="android/"><code>android/</code></a>.</p>
 
 <p align="center">
   <a href="https://github.com/Sivxy12211/SivMusic/actions/workflows/checks.yml"><img src="https://github.com/Sivxy12211/SivMusic/actions/workflows/checks.yml/badge.svg" alt="CI Status"></a>
-  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-blue" alt="Platform">
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-blue" alt="Platform">
   <img src="https://img.shields.io/badge/UI-Svelte%205-ff3e00" alt="Svelte 5">
   <img src="https://img.shields.io/badge/shell-Tauri%202-24c8d8" alt="Tauri 2">
   <img src="https://img.shields.io/badge/audio-libmpv-3b82f6" alt="libmpv">
@@ -46,7 +47,7 @@ No Electron, no bundled browser, no ads in the audio, no telemetry.</p>
 
 - **Installers are not code-signed yet.** Windows builds work and bundle every runtime they need, but SmartScreen may warn on first launch until code signing is set up, and auto-updates are not wired to release assets yet.
 - **Self-hosted extras are optional, not automatic.** Listen Together needs a relay you run or configure; lyrics, karaoke model downloads and your own Last.fm API keys need the setup described below.
-- **Desktop only.** Windows, Linux and macOS are supported; there is no official SivMusic mobile app.
+- **Android is new and build-verified only.** The native Android 1.0.0 client targets Android 7.0+ and ships signed, but it has not yet been exercised on a physical device or emulator; see the [Android 1.0.0 release](https://github.com/Sivxy12211/SivMusic/releases/tag/android-v1.0.0) for its scope and caveats. Windows, Linux and macOS remain the desktop platforms.
 - **Young project.** Expect rough edges around third-party services that change without notice, and occasional platform-specific packaging quirks.
 
 ## Install (Windows)
@@ -69,6 +70,19 @@ Get-Content .\SivMusic-Setup-1.2.0.exe.sha256
 Uninstall from **Settings → Apps** (listed as `SivMusic`), or run the bundled `sivmusic-uninstall.exe`. NSIS uninstalls with `uninstall.exe /S`; MSI removes with `msiexec /x sivmusic_1.2.0_x64_en-US.msi /qn`.
 
 The installers are not code-signed yet, so SmartScreen may ask for confirmation on first launch.
+
+## Install (Android)
+
+The native Android 1.0.0 client is attached to the [Android 1.0.0 release](https://github.com/Sivxy12211/SivMusic/releases/tag/android-v1.0.0) (tag `android-v1.0.0`; the desktop v1.2.0 release stays the repository's "Latest" release):
+
+| File | What it does |
+| --- | --- |
+| `SivMusic-Android-1.0.0.apk` | Signed release APK (`com.sivmusic.android`, version 1.0.0, minSdk 24, targetSdk 37). |
+| `SivMusic-Android-1.0.0.apk.sha256` | SHA-256 checksum. |
+
+Install over USB with `adb install SivMusic-Android-1.0.0.apk`, or copy the APK to the device and allow installing from unknown sources. The Android app is signed out by design: Library, downloads, history, stats, smart mixes and Listen Together are device-local or anonymous, with no YouTube account sync. There is no mini player; Now Playing is full-screen. See [android/README.md](android/README.md) for the feature matrix and known limitations.
+
+The Android APK is build-verified (162 unit tests, lint clean) but has not yet been run on a physical device or emulator.
 
 ## Build from source
 
@@ -120,9 +134,9 @@ cd .. && cargo check --workspace
 
 Where SivMusic is and where it's going — stated plainly:
 
-- **Done** — InnerTube playback through libmpv, Svelte 5 desktop UI, library and multi-account support, local files, synced lyrics from nine sources, karaoke, Listen Together + relay crate, service imports, Wrapped, themes, 26 languages, 43 UI self-checks, the gradient S brand identity, and v1.0.0 Windows packaging (custom setup wizard, NSIS and MSI installers with bundled libmpv + VC++ runtime).
-- **Next** — code signing and a signed auto-update channel for Windows / Linux / macOS release builds, broader real-world playback testing, smoother first-run setup for optional services, more theme and accessibility polish.
-- **Not planned** — a bundled browser engine, telemetry, hosted accounts, or an official mobile app.
+- **Done** — InnerTube playback through libmpv, Svelte 5 desktop UI, library and multi-account support, local files, synced lyrics from nine sources, karaoke, Listen Together + relay crate, service imports, Wrapped, themes, 26 languages, 43 UI self-checks, the gradient S brand identity, v1.0.0 Windows packaging (custom setup wizard, NSIS and MSI installers with bundled libmpv + VC++ runtime), and the native Android 1.0.0 client in `android/` (Kotlin + Jetpack Compose, Media3, no mini player).
+- **Next** — code signing and a signed auto-update channel for Windows / Linux / macOS release builds, broader real-world playback testing (including on-device Android validation), smoother first-run setup for optional services, more theme and accessibility polish.
+- **Not planned** — a bundled browser engine, telemetry, or hosted accounts.
 
 *(Not a promise calendar — a direction. Ideas and requests go in [Issues](../../issues).)*
 

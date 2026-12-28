@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Aurora canvas matches the Compose theme's dark surface so cold start never flashes white. -->
+    <color name="siv_window_background">#04060D</color>
+</resources>
